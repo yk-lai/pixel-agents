@@ -1,0 +1,123 @@
+/**
+ * Idle agents rest in the lounge (the Area labelled "Lounge"): when a turn
+ * ends they walk there and sit on a free lounge seat, and when work comes
+ * they walk back to their desk. Without a lounge they rest at their desk.
+ *
+ * Run with: npm test
+ */
+
+import assert from 'node:assert/strict';
+
+import { beforeAll, test } from 'vitest';
+
+import { AREA_DEFAULT_COLORS } from '../src/constants.js';
+import { OfficeState } from '../src/office/engine/officeState.js';
+import type { LoadedAssetData } from '../src/office/layout/furnitureCatalog.js';
+import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
+import type { OfficeLayout } from '../src/office/types.js';
+import { CharacterState, TileType } from '../src/office/types.js';
+
+beforeAll(() => {
+  const chair: LoadedAssetData['catalog'][number] = {
+    id: 'TEST_CHAIR',
+    label: 'chair',
+    category: 'chairs',
+    width: 16,
+    height: 16,
+    footprintW: 1,
+    footprintH: 1,
+    isDesk: false,
+  };
+  assert.ok(buildDynamicCatalog({ catalog: [chair], sprites: { TEST_CHAIR: [['c']] } }));
+});
+
+const COLS = 10;
+const ROWS = 6;
+const LOUNGE_FROM_COL = 6;
+
+/** Desk chairs `a` and `d` on the left; the right-hand columns are the lounge, with chairs `b` and `c`. */
+function office(loungeLabel: string | null, loungeChairs = ['b', 'c']): OfficeLayout {
+  const spots: Record<string, [number, number]> = { b: [8, 2], c: [8, 4] };
+  return {
+    version: 1,
+    cols: COLS,
+    rows: ROWS,
+    tiles: new Array<TileType>(COLS * ROWS).fill(TileType.FLOOR_1),
+    furniture: [
+      { uid: 'a', type: 'TEST_CHAIR', col: 1, row: 1 },
+      { uid: 'd', type: 'TEST_CHAIR', col: 1, row: 4 },
+      ...loungeChairs.map((uid) => ({
+        uid,
+        type: 'TEST_CHAIR',
+        col: spots[uid][0],
+        row: spots[uid][1],
+      })),
+    ],
+    ...(loungeLabel
+      ? {
+          areas: [{ label: loungeLabel, color: AREA_DEFAULT_COLORS[0] }],
+          areaTiles: Array.from({ length: COLS * ROWS }, (_, i) =>
+            i % COLS >= LOUNGE_FROM_COL ? loungeLabel : null,
+          ),
+        }
+      : {}),
+  };
+}
+
+function run(os: OfficeState, seconds: number): void {
+  for (let t = 0; t < seconds; t += 1 / 30) os.update(1 / 30);
+}
+
+function seatedAgent(layout: OfficeLayout): OfficeState {
+  const os = new OfficeState(layout);
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.setAgentActive(1, true);
+  run(os, 1);
+  return os;
+}
+
+test('a turn that ends sends the agent to a lounge seat, and work brings it back', () => {
+  const os = seatedAgent(office('Lounge'));
+  const ch = os.characters.get(1)!;
+  assert.equal(ch.seatId, 'a');
+  assert.equal(ch.state, CharacterState.TYPE);
+
+  os.setAgentActive(1, false);
+  run(os, 10);
+  assert.ok(ch.loungeSeatId === 'b' || ch.loungeSeatId === 'c', 'holds a lounge seat');
+  assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'is in the lounge');
+  assert.equal(ch.state, CharacterState.TYPE, 'sitting');
+  const seat = os.seats.get(ch.loungeSeatId!)!;
+  assert.deepEqual([ch.tileCol, ch.tileRow], [seat.seatCol, seat.seatRow]);
+
+  os.setAgentActive(1, true);
+  run(os, 10);
+  assert.equal(ch.loungeSeatId, null, 'let the lounge seat go');
+  assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'back at its desk');
+  assert.equal(ch.state, CharacterState.TYPE);
+});
+
+test('two resting agents never share a lounge seat', () => {
+  const os = new OfficeState(office('lounge', ['b']));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.addAgent(2, undefined, undefined, 'd', true);
+  os.setAgentActive(1, true);
+  os.setAgentActive(2, true);
+  run(os, 1);
+  os.setAgentActive(1, false);
+  os.setAgentActive(2, false);
+  run(os, 10);
+  const held = [...os.characters.values()].map((c) => c.loungeSeatId);
+  assert.equal(held.filter((uid) => uid === 'b').length, 1, 'one of them sits on b');
+  for (const c of os.characters.values()) {
+    assert.ok(c.tileCol >= LOUNGE_FROM_COL, `agent ${c.id} is in the lounge`);
+  }
+});
+
+test('without a lounge an idle agent never holds a lounge seat', () => {
+  const os = seatedAgent(office(null));
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  run(os, 30);
+  assert.ok(!ch.loungeSeatId);
+});

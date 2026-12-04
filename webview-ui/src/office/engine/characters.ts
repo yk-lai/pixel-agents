@@ -94,6 +94,66 @@ export function createCharacter(
   };
 }
 
+/** Where idle agents rest: the Area labelled LOUNGE_AREA_LABEL. */
+export interface Lounge {
+  /** The lounge's walkable tiles (never empty: no tiles = no lounge). */
+  tiles: Array<{ col: number; row: number }>;
+  /** Whether a tile is in the lounge. */
+  has(col: number, row: number): boolean;
+  /** The lounge seat `ch` holds, claiming a free one if it holds none; null when none is free. */
+  seatFor(ch: Character): Seat | null;
+}
+
+/** Start walking `ch` to a tile. A seat tile is blocked for everyone, so it is
+ *  opened for this one search. Returns false when there is no way there. */
+function walkTo(
+  ch: Character,
+  col: number,
+  row: number,
+  tileMap: TileTypeVal[][],
+  blockedTiles: Set<string>,
+): boolean {
+  const key = `${col},${row}`;
+  const wasBlocked = blockedTiles.delete(key);
+  const path = findPath(ch.tileCol, ch.tileRow, col, row, tileMap, blockedTiles);
+  if (wasBlocked) blockedTiles.add(key);
+  if (path.length === 0) return false;
+  ch.path = path;
+  ch.moveProgress = 0;
+  ch.state = CharacterState.WALK;
+  ch.frame = 0;
+  ch.frameTimer = 0;
+  return true;
+}
+
+/** An idle step in the lounge: outside it, or after enough wandering, go to a
+ *  lounge seat (or anywhere in the lounge when none is free); else wander in it.
+ *  Returns false when the lounge can't be reached, to fall back to the office. */
+function loungeStep(
+  ch: Character,
+  lounge: Lounge,
+  tileMap: TileTypeVal[][],
+  blockedTiles: Set<string>,
+): boolean {
+  const inLounge = lounge.has(ch.tileCol, ch.tileRow);
+  if (!inLounge || ch.wanderCount >= ch.wanderLimit) {
+    const seat = lounge.seatFor(ch);
+    if (seat && walkTo(ch, seat.seatCol, seat.seatRow, tileMap, blockedTiles)) return true;
+  }
+  const target = lounge.tiles[Math.floor(Math.random() * lounge.tiles.length)];
+  if (walkTo(ch, target.col, target.row, tileMap, blockedTiles)) {
+    ch.wanderCount++;
+    return true;
+  }
+  return inLounge;
+}
+
+/** A pause before the next idle step; none when the lounge is still to reach. */
+function idlePause(ch: Character, lounge: Lounge | undefined): number {
+  if (lounge && !lounge.has(ch.tileCol, ch.tileRow)) return 0;
+  return randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
+}
+
 export function updateCharacter(
   ch: Character,
   dt: number,
@@ -101,6 +161,7 @@ export function updateCharacter(
   seats: Map<string, Seat>,
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
+  lounge?: Lounge,
 ): void {
   ch.frameTimer += dt;
 
@@ -109,6 +170,14 @@ export function updateCharacter(
       if (ch.frameTimer >= TYPE_FRAME_DURATION_SEC) {
         ch.frameTimer -= TYPE_FRAME_DURATION_SEC;
         ch.frame = (ch.frame + 1) % 2;
+      }
+      // Work came while resting in the lounge: stand up, IDLE walks to the desk.
+      if (ch.isActive && ch.loungeSeatId) {
+        ch.loungeSeatId = null;
+        ch.state = CharacterState.IDLE;
+        ch.frame = 0;
+        ch.frameTimer = 0;
+        break;
       }
       // If no longer active, stand up and start wandering (after seatTimer expires)
       if (!ch.isActive) {
@@ -120,7 +189,7 @@ export function updateCharacter(
         ch.state = CharacterState.IDLE;
         ch.frame = 0;
         ch.frameTimer = 0;
-        ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
+        ch.wanderTimer = idlePause(ch, lounge);
         ch.wanderCount = 0;
         ch.wanderLimit = randomInt(WANDER_MOVES_BEFORE_REST_MIN, WANDER_MOVES_BEFORE_REST_MAX);
       }
@@ -133,6 +202,7 @@ export function updateCharacter(
       if (ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
       // If became active, pathfind to seat
       if (ch.isActive) {
+        ch.loungeSeatId = null;
         if (!ch.seatId) {
           // No seat assigned — type in place
           ch.state = CharacterState.TYPE;
@@ -168,6 +238,10 @@ export function updateCharacter(
       }
       // Countdown wander timer
       ch.wanderTimer -= dt;
+      if (ch.wanderTimer <= 0 && lounge && loungeStep(ch, lounge, tileMap, blockedTiles)) {
+        ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
+        break;
+      }
       if (ch.wanderTimer <= 0) {
         // Check if we've wandered enough — return to seat for a rest
         if (ch.wanderCount >= ch.wanderLimit && ch.seatId) {
@@ -242,6 +316,22 @@ export function updateCharacter(
             }
           }
         } else {
+          // Arrived at its lounge seat: sit down for a rest there.
+          const loungeSeat = ch.loungeSeatId ? seats.get(ch.loungeSeatId) : undefined;
+          if (
+            loungeSeat &&
+            ch.tileCol === loungeSeat.seatCol &&
+            ch.tileRow === loungeSeat.seatRow
+          ) {
+            ch.state = CharacterState.TYPE;
+            ch.dir = loungeSeat.facingDir;
+            restInChair(ch);
+            ch.wanderCount = 0;
+            ch.wanderLimit = randomInt(WANDER_MOVES_BEFORE_REST_MIN, WANDER_MOVES_BEFORE_REST_MAX);
+            ch.frame = 0;
+            ch.frameTimer = 0;
+            break;
+          }
           // Check if arrived at assigned seat — sit down for a rest before wandering again
           if (ch.seatId) {
             const seat = seats.get(ch.seatId);
@@ -266,7 +356,7 @@ export function updateCharacter(
             }
           }
           ch.state = CharacterState.IDLE;
-          ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
+          ch.wanderTimer = idlePause(ch, lounge);
         }
         ch.frame = 0;
         ch.frameTimer = 0;
@@ -276,6 +366,7 @@ export function updateCharacter(
       stepAlongPath(ch, dt);
 
       // If became active while wandering, repath to seat
+      if (ch.isActive) ch.loungeSeatId = null;
       if (ch.isActive && ch.seatId) {
         const seat = seats.get(ch.seatId);
         if (seat) {

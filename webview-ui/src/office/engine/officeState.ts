@@ -9,6 +9,7 @@ import {
   GREETER_TILE_MARGIN,
   INACTIVE_SEAT_TIMER_MIN_SEC,
   INACTIVE_SEAT_TIMER_RANGE_SEC,
+  LOUNGE_AREA_LABEL,
   MAX_PET_ID_LENGTH,
   PET_HIT_HALF_WIDTH,
   PET_HIT_HEIGHT,
@@ -39,6 +40,7 @@ import type {
 } from '../types.js';
 import { CharacterState, Direction, PetState, TILE_SIZE } from '../types.js';
 import { tickBlink } from './blink.js';
+import type { Lounge } from './characters.js';
 import { createCharacter, restInChair, updateCharacter, updateHelper } from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
 import { createPet, updatePet } from './petEntity.js';
@@ -315,6 +317,56 @@ export class OfficeState {
     const result = fn();
     if (key) this.blockedTiles.add(key);
     return result;
+  }
+
+  /** The lounge as of the current layout, rebuilt when the layout or its walkable tiles change. */
+  private loungeCache: {
+    layout: OfficeLayout;
+    walkable: Array<{ col: number; row: number }>;
+    lounge: Lounge | undefined;
+  } | null = null;
+
+  /** Where idle agents rest: the Area labelled LOUNGE_AREA_LABEL, or undefined
+   *  when the layout has none (or none of it is walkable). */
+  private lounge(): Lounge | undefined {
+    const cache = this.loungeCache;
+    if (cache && cache.layout === this.layout && cache.walkable === this.walkableTiles) {
+      return cache.lounge;
+    }
+    const { cols, areaTiles } = this.layout;
+    const isLoungeLabel = (label: string | null | undefined): boolean =>
+      !!label && label.trim().toLowerCase() === LOUNGE_AREA_LABEL;
+    const has = (col: number, row: number): boolean =>
+      !!areaTiles && isLoungeLabel(areaTiles[row * cols + col]);
+    const tiles = this.walkableTiles.filter((t) => has(t.col, t.row));
+    const loungeSeats = [...this.seats.keys()].filter((uid) => isLoungeLabel(this.seatZone(uid)));
+    const lounge: Lounge | undefined =
+      tiles.length === 0
+        ? undefined
+        : {
+            tiles,
+            has,
+            seatFor: (ch) => {
+              // A desk seat (assigned to an agent) is never a lounge seat.
+              const free = (uid: string): boolean => {
+                const seat = this.seats.get(uid);
+                if (!seat || seat.assigned) return false;
+                for (const other of this.characters.values()) {
+                  if (other !== ch && other.loungeSeatId === uid) return false;
+                }
+                return true;
+              };
+              if (ch.loungeSeatId && free(ch.loungeSeatId)) {
+                return this.seats.get(ch.loungeSeatId) ?? null;
+              }
+              const open = loungeSeats.filter(free);
+              const uid = open.length > 0 ? open[Math.floor(Math.random() * open.length)] : null;
+              ch.loungeSeatId = uid;
+              return uid ? (this.seats.get(uid) ?? null) : null;
+            },
+          };
+    this.loungeCache = { layout: this.layout, walkable: this.walkableTiles, lounge };
+    return lounge;
   }
 
   /** Find the area label assigned to a seat's tile, or null. Public for e2e
@@ -1235,7 +1287,15 @@ export class OfficeState {
       } else {
         // Temporarily unblock own seat so character can pathfind to it
         this.withOwnSeatUnblocked(ch, () =>
-          updateCharacter(ch, dt, this.walkableTiles, this.seats, this.tileMap, this.blockedTiles),
+          updateCharacter(
+            ch,
+            dt,
+            this.walkableTiles,
+            this.seats,
+            this.tileMap,
+            this.blockedTiles,
+            this.lounge(),
+          ),
         );
       }
 
