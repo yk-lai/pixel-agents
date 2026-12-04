@@ -82,6 +82,7 @@ components:
         # Agent lifecycle
         - $ref: '#/components/schemas/AgentCreated'
         - $ref: '#/components/schemas/AgentClosed'
+        - $ref: '#/components/schemas/AgentTitle'
         - $ref: '#/components/schemas/AgentSelected'
         - $ref: '#/components/schemas/ExistingAgents'
         # Agent status / tool activity
@@ -225,6 +226,23 @@ components:
             The seat the agent should take when it is free (a resumed
             conversation's agent returns to where it sat). Absent, the office
             picks one.
+
+    AgentTitle:
+      description: >-
+        The title of the conversation an agent is running (Claude Code's
+        /rename, else its generated title, else the last prompt). The office
+        labels the agent with it in place of its Directory name. Re-sent
+        periodically and on every connect.
+      type: object
+      additionalProperties: false
+      required: [type, id, title]
+      properties:
+        type:
+          const: agentTitle
+        id:
+          type: integer
+        title:
+          type: string
 
     AgentClosed:
       description: An agent has been removed from the office.

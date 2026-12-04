@@ -25,6 +25,16 @@ export const EXTERNAL_ACTIVE_THRESHOLD_MS = 120_000; // 2 minutes
 /** Remove external agents after this much inactivity */
 // export const EXTERNAL_STALE_TIMEOUT_MS = 300_000; // 5 minutes - deprecated
 export const EXTERNAL_STALE_CHECK_INTERVAL_MS = 30_000;
+/** An adopted (external) agent whose transcript has had no new data for this
+ *  long leaves the office; it is re-adopted when its session acts again.
+ *  Override with PIXEL_AGENTS_IDLE_HIDE_MS (milliseconds; 0 turns it off). */
+const IDLE_HIDE_OVERRIDE = Number(process.env.PIXEL_AGENTS_IDLE_HIDE_MS);
+export const EXTERNAL_IDLE_HIDE_MS =
+  Number.isFinite(IDLE_HIDE_OVERRIDE) && IDLE_HIDE_OVERRIDE >= 0
+    ? IDLE_HIDE_OVERRIDE
+    : 24 * 60 * 60 * 1000; // 24 hours
+/** How often agent titles are re-read and the idle check runs. */
+export const AGENT_TITLE_CHECK_INTERVAL_MS = 30_000;
 /** Cooldown after user closes an agent via X. Must be > EXTERNAL_ACTIVE_THRESHOLD_MS
  *  so the file's mtime becomes stale before the dismissal expires. */
 export const DISMISSED_COOLDOWN_MS = 180_000; // 3 minutes

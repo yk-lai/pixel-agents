@@ -336,9 +336,12 @@ export function ToolOverlay({
                   >
                     {activityText}
                   </span>
-                  {ch.directoryName && (
-                    <span className="text-2xs leading-none overflow-hidden text-ellipsis block">
-                      {ch.directoryName}
+                  {(ch.title ?? ch.directoryName) && (
+                    <span
+                      className="text-2xs leading-none overflow-hidden text-ellipsis block"
+                      title={ch.title && ch.directoryName ? ch.directoryName : undefined}
+                    >
+                      {ch.title ?? ch.directoryName}
                     </span>
                   )}
                 </div>

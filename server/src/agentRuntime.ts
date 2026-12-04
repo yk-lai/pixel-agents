@@ -16,8 +16,9 @@ import type { HookProvider } from '../../core/src/provider.js';
 import { isPersistedSpawnChild, restoredAgentInit } from './agentPersistence.js';
 import { createAgentState } from './agentState.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import { checkTitlesAndIdle } from './agentTitlesAndIdle.js';
 import { pausedSpawnFate } from './backgroundSpawns.js';
-import { PAUSED_SPAWN_CHECK_INTERVAL_MS } from './constants.js';
+import { AGENT_TITLE_CHECK_INTERVAL_MS, PAUSED_SPAWN_CHECK_INTERVAL_MS } from './constants.js';
 import { DismissalTracker } from './dismissalTracker.js';
 import {
   adoptExternalSessionFromHook,
@@ -78,6 +79,7 @@ export class AgentRuntime {
   private externalScanTimer: ReturnType<typeof setInterval> | null = null;
   private staleCheckTimer: ReturnType<typeof setInterval> | null = null;
   private pausedSpawnTimer: ReturnType<typeof setInterval> | null = null;
+  private titleIdleTimer: ReturnType<typeof setInterval> | null = null;
 
   // Configuration refs (mutable, shared with scanners)
   readonly watchAllSessions = { current: false };
@@ -483,6 +485,49 @@ export class AgentRuntime {
       () => this.endQuietPausedSpawns(),
       PAUSED_SPAWN_CHECK_INTERVAL_MS,
     );
+    // Conversation titles as labels; hiding /btw side chats and long-idle adopted agents.
+    this.titleIdleTimer = setInterval(
+      () =>
+        checkTitlesAndIdle(
+          this.store,
+          (id) => this.retireIdleAgent(id),
+          (id) => this.hideSideChatAgent(id),
+        ),
+      AGENT_TITLE_CHECK_INTERVAL_MS,
+    );
+  }
+
+  /**
+   * Take a /btw side chat out of the office for good: removed as a SessionEnd
+   * would, its transcript permanently dismissed and kept known, so neither the
+   * scans nor its hook events adopt it again (until the server restarts, when
+   * adoptExternalSession's title check refuses it anyway).
+   */
+  hideSideChatAgent(id: number): void {
+    const agent = this.store.get(id);
+    if (!agent || !agent.isExternal) return;
+    this.removeTeammates(id);
+    this.subagentWatch.removeByLead(id);
+    this.unregisterAgent(agent.sessionId);
+    this.dismissalTracker.permanentlyDismiss(agent.jsonlFile);
+    this.knownJsonlFiles.add(agent.jsonlFile);
+    this.removeAgent(id);
+  }
+
+  /**
+   * Take a long-idle adopted agent out of the office as a SessionEnd would
+   * (its teammates, its background spawns, its session route), but with no
+   * dismissal cooldown and with its transcript forgotten, so the external
+   * scan or its next hook event adopts it again the moment it acts.
+   */
+  retireIdleAgent(id: number): void {
+    const agent = this.store.get(id);
+    if (!agent || !agent.isExternal) return;
+    this.removeTeammates(id);
+    this.subagentWatch.removeByLead(id);
+    this.unregisterAgent(agent.sessionId);
+    this.knownJsonlFiles.delete(agent.jsonlFile);
+    this.removeAgent(id);
   }
 
   /**
@@ -617,6 +662,10 @@ export class AgentRuntime {
     if (this.pausedSpawnTimer) {
       clearInterval(this.pausedSpawnTimer);
       this.pausedSpawnTimer = null;
+    }
+    if (this.titleIdleTimer) {
+      clearInterval(this.titleIdleTimer);
+      this.titleIdleTimer = null;
     }
 
     for (const id of this.store.keys()) this.stopWatching(id);

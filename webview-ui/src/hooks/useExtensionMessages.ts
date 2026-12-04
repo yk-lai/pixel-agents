@@ -466,6 +466,10 @@ export function useExtensionMessages(
         saveAgentSeats(os);
       } else if (msg.type === 'agentClosed') {
         closeAgent(os, msg.id as number);
+      } else if (msg.type === 'agentTitle') {
+        // Re-sent every tick, so a character created after one gets it on the next.
+        const ch = os.characters.get(msg.id as number);
+        if (ch) ch.title = msg.title as string;
       } else if (msg.type === 'existingAgents') {
         const incoming = msg.agents as number[];
         if (resyncPending) {

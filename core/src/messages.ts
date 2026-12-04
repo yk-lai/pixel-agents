@@ -11,6 +11,7 @@ export type ServerMessage =
   | ProviderCapabilities
   | AgentCreated
   | AgentClosed
+  | AgentTitle
   | AgentSelected
   | ExistingAgents
   | AgentStatus
@@ -110,6 +111,12 @@ export interface AgentCreated {
 export interface AgentClosed {
   type: 'agentClosed';
   id: number;
+}
+
+export interface AgentTitle {
+  type: 'agentTitle';
+  id: number;
+  title: string;
 }
 
 export interface AgentSelected {

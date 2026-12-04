@@ -32,6 +32,7 @@ import type { TeamProvider } from '../../core/src/teamProvider.js';
 import type { ITerminalAdapter } from '../../core/src/terminalAdapter.js';
 import { createAgentState } from './agentState.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import { isSideChatTranscript } from './agentTitlesAndIdle.js';
 import { classifySpawn, spawnToolIdOfTask } from './backgroundSpawns.js';
 import {
   CLEAR_IDLE_THRESHOLD_MS,
@@ -1156,6 +1157,13 @@ function adoptExternalSession(
   persistAgents: () => void,
   directoryName?: string,
 ): void {
+  // A /btw side chat never joins the office (every adoption path ends here;
+  // callers have already marked the file known).
+  if (isSideChatTranscript(jsonlFile)) {
+    dismissalTracker?.permanentlyDismiss(jsonlFile);
+    console.log(`[Pixel Agents] Skipping /btw side chat ${path.basename(jsonlFile)}`);
+    return;
+  }
   const id = nextAgentIdRef.current++;
   const fileOffset = initialReadOffset(jsonlFile);
   const agent = createAgentState({
