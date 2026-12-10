@@ -16,7 +16,7 @@ interface AgentCardBarProps {
   getAppearance: (agentId: number) => AgentAppearance;
   statusFor: (agentId: number) => TabStatus | null;
   onSelect: (agentId: number) => void;
-  onClose: (agentId: number) => void;
+  onClose?: (agentId: number) => void;
   /** Persist a dragged order; absent in a read-only office. */
   onReorder?: (order: number[]) => void;
   /** Drawn right below the cards (the terminal's hide ribbon). */

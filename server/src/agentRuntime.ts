@@ -518,6 +518,27 @@ export class AgentRuntime {
   }
 
   /**
+   * custom: the user sent an idle adopted agent away (Delete on a selected
+   * agent). It leaves like a long-idle one: forgotten, so the external scan or
+   * its next hook event brings it back the moment its session acts again
+   * (wearing its remembered look and asking for its old seat, see
+   * adoptExternalSession). Refused, returning false, for an agent that is
+   * busy (an open tool or approval, a live background spawn or teammate), a
+   * teammate itself, or one launched from the office (its terminal would go).
+   */
+  despawnIdleAgent(id: number): boolean {
+    const agent = this.store.get(id);
+    if (!agent || !agent.isExternal || agent.leadAgentId !== undefined) return false;
+    if (agent.permissionSent || agent.activeToolNames.size > 0 || agent.backgroundSpawns.size > 0) {
+      return false;
+    }
+    for (const other of this.store.values()) if (other.leadAgentId === id) return false;
+    console.log(`[Pixel Agents] Agent ${id} - despawned by the user until its session acts`);
+    this.retireExternalAgent(id, 'forget');
+    return true;
+  }
+
+  /**
    * Judge every lead's paused background spawns (an interim notice was their
    * last word) by their own transcripts: forget the pause of one that wrote
    * again, end one that stayed quiet too long (pausedSpawnFate).

@@ -144,6 +144,7 @@ components:
         - $ref: '#/components/schemas/LaunchAgent'
         - $ref: '#/components/schemas/FocusAgent'
         - $ref: '#/components/schemas/CloseAgent'
+        - $ref: '#/components/schemas/DespawnIdleAgent'
         - $ref: '#/components/schemas/SaveAgentSeats'
         - $ref: '#/components/schemas/SaveLayout'
         - $ref: '#/components/schemas/SaveCharacterProfiles'
@@ -1289,6 +1290,19 @@ components:
       properties:
         type:
           const: closeAgent
+        id:
+          type: integer
+
+    DespawnIdleAgent:
+      description: >-
+        custom: take an idle adopted (external) agent out of the office until its
+        session acts again; a busy or office-launched agent is left as it is.
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: despawnIdleAgent
         id:
           type: integer
 

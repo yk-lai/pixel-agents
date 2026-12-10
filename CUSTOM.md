@@ -130,6 +130,23 @@ Why: an agent blocked on you should stand out.
   `ASKING_USER_STATUS` in `webview-ui/src/constants.ts`, which must equal the
   Claude provider's `formatToolStatus('AskUserQuestion')`.
 
+### 6. Delete sends an idle agent away until it acts
+
+Why: clear finished agents out of the office without closing their sessions.
+
+- Select an agent and press Delete (or Backspace). If it is idle, it leaves
+  with the despawn effect (`despawnIdleAgent` client message; server
+  `AgentRuntime.despawnIdleAgent`, which retires it like a long-idle agent).
+  A busy agent (working, an open tool or approval, a live background spawn or
+  teammate), a teammate itself, or an agent launched from the office's own
+  terminal is left alone; the page checks first (`office/despawn.ts`) and the
+  server checks again.
+- It comes back (spawn effect) the moment its session acts again. Any adopted
+  session the office has seen before now returns in its remembered look and
+  asks for its old seat (`conversationLook`, as a resumed conversation does).
+- A read-only (view-only) page draws no × on the labels or the agent cards
+  and ignores Delete, since the server refuses those anyway.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:

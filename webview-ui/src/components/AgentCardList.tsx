@@ -29,7 +29,8 @@ interface AgentCardListProps {
   getAppearance: (agentId: number) => AgentAppearance;
   statusFor: (agentId: number) => TabStatus | null;
   onSelect: (agentId: number) => void;
-  onClose: (agentId: number) => void;
+  /** Absent on a read-only (view-only) page: the cards draw no ×. */
+  onClose?: (agentId: number) => void;
   /** Drawn after the cards, in the same scroller (the desktop terminal's hide ribbon). */
   trailing?: ReactNode;
 }

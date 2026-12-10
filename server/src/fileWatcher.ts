@@ -45,6 +45,7 @@ import {
   PROJECT_SCAN_INTERVAL_MS,
 } from './constants.js';
 import { clearContextUsage, seedContextUsage } from './contextUsage.js';
+import { conversationLook } from './conversations.js';
 import type { DismissalTracker } from './dismissalTracker.js';
 import { assignPaletteIfNeeded } from './paletteAssigner.js';
 import { pathsMatch } from './pathKey.js';
@@ -1177,7 +1178,12 @@ function adoptExternalSession(
     directoryName,
   });
 
-  assignPaletteIfNeeded(agent, agents);
+  // custom: a session the office has seen before (idle-hidden, or despawned
+  // by the user) comes back wearing its remembered look and asks for its old
+  // seat (taken when free), as a resumed conversation does.
+  const remembered = conversationLook(agent.sessionId);
+  assignPaletteIfNeeded(agent, agents, { picked: remembered?.palette });
+  if (remembered?.seatId) agent.seatId = remembered.seatId;
   agents.set(id, agent);
   persistAgents();
 

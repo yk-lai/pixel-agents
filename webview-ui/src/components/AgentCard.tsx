@@ -45,7 +45,8 @@ interface AgentCardProps {
    *  close an agent. */
   close?: CloseMode;
   onSelect: (agentId: number) => void;
-  onClose: (agentId: number) => void;
+  /** Absent on a read-only (view-only) page: the × keeps its place, hidden. */
+  onClose?: (agentId: number) => void;
 }
 
 /** One agent's card in the terminal sidebar — mug shot beside a
@@ -81,10 +82,11 @@ export function AgentCard({
           onClick={(e) => {
             // Don't also select the tab we're about to remove.
             e.stopPropagation();
-            onClose(agentId);
+            onClose?.(agentId);
           }}
           title="Close agent"
-          className={CLOSE_MODE[close]}
+          disabled={!onClose}
+          className={onClose ? CLOSE_MODE[close] : 'invisible'}
         >
           {/* The × is drawn a pixel left of its grid's centre: nudged right,
               its centre lines up with the status dot's. */}

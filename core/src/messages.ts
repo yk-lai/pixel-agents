@@ -61,6 +61,7 @@ export type ClientMessage =
   | LaunchAgent
   | FocusAgent
   | CloseAgent
+  | DespawnIdleAgent
   | SaveAgentSeats
   | SaveLayout
   | SaveCharacterProfiles
@@ -549,6 +550,11 @@ export interface FocusAgent {
 
 export interface CloseAgent {
   type: 'closeAgent';
+  id: number;
+}
+
+export interface DespawnIdleAgent {
+  type: 'despawnIdleAgent';
   id: number;
 }
 

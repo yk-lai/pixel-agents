@@ -271,6 +271,11 @@ export function handleClientMessage(
       break;
     }
 
+    case 'despawnIdleAgent':
+      // custom: refused (no-op) for a busy or office-launched agent.
+      runtime?.despawnIdleAgent(msg.id as number);
+      break;
+
     case 'requestDiagnostics':
       // Point-to-point reply to the requesting socket (NOT a broadcast).
       send({ type: 'agentDiagnostics', agents: buildAgentDiagnostics(store) });

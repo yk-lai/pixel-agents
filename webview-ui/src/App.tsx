@@ -41,6 +41,7 @@ import { useMobileShell } from './mobile/useMobileShell.js';
 import { MusicPlayer } from './music/MusicPlayer.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
+import { canDespawn, isDespawnKey } from './office/despawn.js';
 import { EditorState } from './office/editor/editorState.js';
 import { EditorToolbar } from './office/editor/EditorToolbar.js';
 import { OfficeState } from './office/engine/officeState.js';
@@ -51,6 +52,7 @@ import { overlayProjection } from './office/projection.js';
 import { getPetCount } from './office/sprites/petSpriteData.js';
 import { EditTool, type OfficeLayout, TILE_SIZE } from './office/types.js';
 import { isBrowserRuntime, isE2E } from './runtime.js';
+import { isTypingInTerminal } from './terminal/terminalDom.js';
 import { installTestHooks } from './testHooks.js';
 import { transport } from './transport/index.js';
 import { UsageBars } from './usage/UsageBars.js';
@@ -377,6 +379,31 @@ function App() {
     transport.send({ type: 'closeAgent', id });
   }, []);
 
+  // custom: Delete (or Backspace) on a selected idle agent despawns it until
+  // its session acts again. Not while editing the layout, typing, or read-only.
+  useEffect(() => {
+    if (officeReadOnly) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isDespawnKey(e) || editor.isEditMode || isCharactersOpen) return;
+      const t = e.target;
+      if (
+        t instanceof HTMLElement &&
+        (t.isContentEditable ||
+          isTypingInTerminal(t) ||
+          ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
+      ) {
+        return;
+      }
+      const os = getOfficeState();
+      const id = os.selectedAgentId;
+      if (id === null || !canDespawn(os.characters.get(id), agentTools[id])) return;
+      e.preventDefault();
+      transport.send({ type: 'despawnIdleAgent', id });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [officeReadOnly, editor.isEditMode, isCharactersOpen, agentTools]);
+
   const { reveal: revealTerminal } = terminalDrawer;
   const handleClick = useCallback(
     (agentId: number) => {
@@ -669,7 +696,7 @@ function App() {
               containerRef={containerRef}
               zoom={editor.zoom}
               panRef={editor.panRef}
-              onCloseAgent={handleCloseAgent}
+              onCloseAgent={officeReadOnly ? undefined : handleCloseAgent}
               alwaysShowOverlay={alwaysShowOverlay}
             />
           </div>
@@ -812,7 +839,7 @@ function App() {
           directories={directories}
           onAddDirectory={directoryEditor.add}
           onEditDirectory={directoryEditor.edit}
-          onCloseAgent={handleCloseAgent}
+          onCloseAgent={officeReadOnly ? undefined : handleCloseAgent}
           onReorder={officeReadOnly ? undefined : saveCardOrder}
           onOpenCharacters={officeReadOnly ? undefined : openCharacters}
           keyboardOpen={keyboard.keyboardOpen}
@@ -847,7 +874,7 @@ function App() {
               getAppearance={terminalDrawer.getAppearance}
               statusFor={terminalDrawer.statusFor}
               onSelect={handleCardSelect}
-              onClose={handleCloseAgent}
+              onClose={officeReadOnly ? undefined : handleCloseAgent}
               onReorder={officeReadOnly ? undefined : saveCardOrder}
               trailing={
                 terminalAvailable && terminalAgentIds.length > 0 ? (

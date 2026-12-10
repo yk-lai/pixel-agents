@@ -46,7 +46,8 @@ interface ToolOverlayProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   zoom: number;
   panRef: React.RefObject<{ x: number; y: number }>;
-  onCloseAgent: (id: number) => void;
+  /** Absent on a read-only (view-only) page: no × is drawn. */
+  onCloseAgent?: (id: number) => void;
   alwaysShowOverlay: boolean;
 }
 
@@ -386,7 +387,7 @@ export function ToolOverlay({
                     {activityText}
                   </span>
                 </div>
-                {isSelected && !isSub && (
+                {isSelected && !isSub && onCloseAgent && (
                   <Button
                     variant="ghost"
                     size="icon"
