@@ -31,8 +31,8 @@ sessions that had stopped, and with short /btw side chats.
   (`core/asyncapi.yaml`, regenerated `core/src/messages.ts`) sends each
   agent's conversation title on connect and every 30 s (an empty title after a
   /clear, until the new chat is titled). The office label shows it. Titles go
-  to privileged (tokened) clients only, since a title can be your own prompt
-  text; a read-only viewer sees folder names. (The folder name no longer
+  to read-only (view-only) clients too, by choice: a title can be your own
+  prompt text, but this office listens on loopback only. (The folder name no longer
   shows once an agent has a title: the tag's tooltip can't appear, since the
   tag ignores the mouse.)
 - **Hide idle agents.** An adopted (external) agent whose transcript has had

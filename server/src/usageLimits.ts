@@ -34,8 +34,6 @@ interface StoredUsage extends ReportedUsage {
 export const PRIVILEGED_BROADCAST_TYPES: ReadonlySet<string> = new Set([
   'usageLimits',
   'usageBridgeStatus',
-  // custom: conversation titles can be the user's own prompt text.
-  'agentTitle',
 ]);
 
 let cache: Record<string, StoredUsage> | null = null;

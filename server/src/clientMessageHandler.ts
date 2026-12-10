@@ -767,8 +767,9 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   // client shows bare characters until each agent takes another turn.
   resendAgentActivity(send, store);
   // custom: conversation titles for the labels, so a fresh client needn't wait
-  // a tick. Privileged clients only (see PRIVILEGED_BROADCAST_TYPES).
-  if (ctx.privileged) for (const message of agentTitleMessages(store)) send(message);
+  // a tick. Sent to read-only viewers too, by the user's choice: the office
+  // listens on loopback only, so a viewer is someone on this machine.
+  for (const message of agentTitleMessages(store)) send(message);
 
   // 9. Re-announce live terminals AFTER existingAgents, so a browser that
   // reloaded (or a second tab) rebuilds its drawer tabs. The PTY outlives the
