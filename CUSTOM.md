@@ -1,0 +1,80 @@
+# Custom changes
+
+This is a private, modified copy of
+[pixel-agents](https://github.com/pixel-agents-hq/pixel-agents) (MIT). The
+changes below are not meant to go upstream.
+
+## Branches and remotes
+
+- `main` mirrors `upstream/main` exactly. Never commit to it.
+- `custom` is `main` plus the changes below. This is the branch to run.
+- `upstream` is the original repo, fetch only (push URL is `DISABLED`).
+- `origin` is this private repo.
+
+Sync with upstream:
+
+```bash
+git fetch upstream
+git checkout main && git merge --ff-only upstream/main && git push origin main
+git checkout custom && git rebase main
+git push --force-with-lease origin custom
+```
+
+## Changes
+
+### 1. Agent labels, idle hiding and /btw side chats
+
+Why: the office got crowded with agents named only by folder, with old
+sessions that had stopped, and with short /btw side chats.
+
+- **Chat title as label.** A new `agentTitle` server message
+  (`core/asyncapi.yaml`, regenerated `core/src/messages.ts`) sends each
+  agent's conversation title on connect and every 30 s. The office label shows
+  it. The folder name moves to the hover text.
+- **Hide idle agents.** An adopted (external) agent whose transcript has had
+  no new data for 24 hours leaves the office. It comes back as soon as the
+  session acts again. `PIXEL_AGENTS_IDLE_HIDE_MS` changes the limit; `0` turns
+  it off. Agents launched from the office are never hidden.
+- **Hide /btw side chats.** Sessions titled `btw: ...` are not adopted, and
+  are hidden if they get that title later.
+
+Main code: `server/src/agentTitlesAndIdle.ts`. Small hooks in
+`server/src/agentRuntime.ts`, `server/src/fileWatcher.ts`,
+`server/src/clientMessageHandler.ts`, `server/src/constants.ts`,
+`webview-ui/src/hooks/useExtensionMessages.ts` and
+`webview-ui/src/office/components/ToolOverlay.tsx`.
+
+### 2. Idle agents rest in the Lounge
+
+Why: idle agents sitting at their desks looked the same as busy ones.
+
+- If the layout has an Area labelled `Lounge` (any case), an agent whose turn
+  ends walks there, takes a free lounge seat (or stands), and wanders only
+  inside the lounge. It walks back to its desk when work comes.
+- Two agents never share a lounge seat.
+- With no Lounge area, agents rest at their desks as before.
+
+Main code: `webview-ui/src/office/engine/characters.ts` (state machine) and
+`webview-ui/src/office/engine/officeState.ts` (finds the lounge and its free
+seats). Label constant `LOUNGE_AREA_LABEL` in `webview-ui/src/constants.ts`.
+Tests: `webview-ui/test/loungeRest.test.ts`. Note added to `CLAUDE.md`.
+
+The Lounge area itself is painted in the layout editor and saved in
+`~/.pixel-agents/layout.json`, which is not in this repo.
+
+## Files that touch upstream code
+
+When a rebase conflicts, these are the likely places:
+
+- `CLAUDE.md`
+- `core/asyncapi.yaml`, `core/src/messages.ts`
+- `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
+  `server/src/constants.ts`, `server/src/fileWatcher.ts`
+- `webview-ui/src/constants.ts`, `webview-ui/src/hooks/useExtensionMessages.ts`,
+  `webview-ui/src/office/components/ToolOverlay.tsx`,
+  `webview-ui/src/office/engine/characters.ts`,
+  `webview-ui/src/office/engine/officeState.ts`,
+  `webview-ui/src/office/types.ts`
+
+After `core/asyncapi.yaml` conflicts, regenerate `core/src/messages.ts` rather
+than hand-merging it.
