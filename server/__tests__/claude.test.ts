@@ -288,6 +288,17 @@ describe('claudeProvider', () => {
         'Subtask: Research',
       );
     });
+    it('formats Bash with its description, else the command', () => {
+      expect(
+        claudeProvider.formatToolStatus('Bash', {
+          command: 'git status',
+          description: 'Show status',
+        }),
+      ).toBe('Running: Show status');
+      expect(claudeProvider.formatToolStatus('Bash', { command: 'git status' })).toBe(
+        'Running: git status',
+      );
+    });
     it('falls back to "Using X" for unknown tools', () => {
       expect(claudeProvider.formatToolStatus('FancyTool', {})).toBe('Using FancyTool');
     });

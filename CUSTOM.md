@@ -62,6 +62,21 @@ Tests: `webview-ui/test/loungeRest.test.ts`. Note added to `CLAUDE.md`.
 The Lounge area itself is painted in the layout editor and saved in
 `~/.pixel-agents/layout.json`, which is not in this repo.
 
+### 3. Shorter, smaller status labels
+
+Why: the label showed raw shell commands and took up a lot of the office.
+
+- A Bash tool's label uses Claude's own one-line description of the command
+  ("Running: Start the dev server"), cut at 40 characters. Commands without a
+  description still show the command, cut at 30 as before.
+- The label box above a character is smaller: text 18px (was 22), sub-agent
+  text 16px (was 20), team role 14px (was 18), title line 14px (was 16), and
+  less padding.
+
+Code: `formatToolStatus` in `server/src/providers/hook/claude/claude.ts`
+(test in `server/__tests__/claude.test.ts`) and the label panel in
+`webview-ui/src/office/components/ToolOverlay.tsx`.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
@@ -69,6 +84,7 @@ When a rebase conflicts, these are the likely places:
 - `CLAUDE.md`
 - `core/asyncapi.yaml`, `core/src/messages.ts`
 - `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
+  `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
   `server/src/constants.ts`, `server/src/fileWatcher.ts`
 - `webview-ui/src/constants.ts`, `webview-ui/src/hooks/useExtensionMessages.ts`,
   `webview-ui/src/office/components/ToolOverlay.tsx`,

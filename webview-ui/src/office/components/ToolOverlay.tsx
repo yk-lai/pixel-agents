@@ -307,7 +307,7 @@ export function ToolOverlay({
               data-testid="agent-overlay"
               data-agent-id={id}
             >
-              <div className="flex items-center border-border px-8 pt-2 pb-4 gap-5 pixel-panel whitespace-nowrap max-w-2xs">
+              <div className="flex items-center border-border px-6 pt-1 pb-3 gap-4 pixel-panel whitespace-nowrap max-w-2xs">
                 {dotColor && (
                   <span
                     className={`w-6 h-6 rounded-full shrink-0 ${isActive && !hasPermission && !hasWaiting ? 'pixel-pulse' : ''}`}
@@ -319,7 +319,7 @@ export function ToolOverlay({
                     <span
                       className="overflow-hidden text-ellipsis block leading-none"
                       style={{
-                        fontSize: '18px',
+                        fontSize: '14px',
                         color: ch.isTeamLead ? TEAM_LEAD_COLOR : TEAM_ROLE_COLOR,
                         fontWeight: ch.isTeamLead ? 'bold' : undefined,
                       }}
@@ -330,7 +330,7 @@ export function ToolOverlay({
                   <span
                     className="overflow-hidden text-ellipsis block leading-none"
                     style={{
-                      fontSize: isSub ? '20px' : '22px',
+                      fontSize: isSub ? '16px' : '18px',
                       fontStyle: isSub ? 'italic' : undefined,
                     }}
                   >
@@ -338,7 +338,7 @@ export function ToolOverlay({
                   </span>
                   {(ch.title ?? ch.directoryName) && (
                     <span
-                      className="text-2xs leading-none overflow-hidden text-ellipsis block"
+                      className="text-[14px] leading-none overflow-hidden text-ellipsis block"
                       title={ch.title && ch.directoryName ? ch.directoryName : undefined}
                     >
                       {ch.title ?? ch.directoryName}

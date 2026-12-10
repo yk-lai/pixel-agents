@@ -39,8 +39,13 @@ export function formatToolStatus(toolName: string, input?: unknown): string {
     case 'Write':
       return `Writing ${base(inp.file_path)}`;
     case 'Bash': {
-      const cmd = (inp.command as string) || '';
-      return `Running: ${cmd.length > BASH_COMMAND_DISPLAY_MAX_LENGTH ? cmd.slice(0, BASH_COMMAND_DISPLAY_MAX_LENGTH) + '\u2026' : cmd}`;
+      // custom: prefer Claude's own one-line description of the command
+      // ("Start the dev server") over the raw command text; descriptions get
+      // the subtask length limit, as they are prose rather than a command.
+      const desc = typeof inp.description === 'string' ? inp.description.trim() : '';
+      const text = desc || (inp.command as string) || '';
+      const max = desc ? TASK_DESCRIPTION_DISPLAY_MAX_LENGTH : BASH_COMMAND_DISPLAY_MAX_LENGTH;
+      return `Running: ${text.length > max ? text.slice(0, max) + '\u2026' : text}`;
     }
     case 'Glob':
       return 'Searching files';
