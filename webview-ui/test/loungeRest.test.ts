@@ -148,3 +148,12 @@ test('a lead resting in the lounge goes back to its desk when a helper starts', 
   assert.equal(ch.loungeSeatId, null);
   assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'back at its desk');
 });
+
+test('an idle agent restored at its desk goes straight to the lounge', () => {
+  const os = new OfficeState(office('Lounge'));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.restAgent(1);
+  const ch = os.characters.get(1)!;
+  run(os, 10);
+  assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'in the lounge, not resting at its desk');
+});

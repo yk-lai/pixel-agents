@@ -53,6 +53,8 @@ Why: idle agents sitting at their desks looked the same as busy ones.
   inside the lounge. It walks back to its desk when work comes.
 - Two agents never share a lounge seat.
 - With no Lounge area, agents rest at their desks as before.
+- With a Lounge, an idle agent restored when the office loads goes there at
+  once, instead of first resting 2-4 minutes at its desk (`restAgent`).
 - A lead whose helper (a background sub-agent character) is still in the
   office counts as busy: it stays seated at its desk, not typing, and walks
   back from the lounge when a helper starts (`Character.helpersWorking`, set

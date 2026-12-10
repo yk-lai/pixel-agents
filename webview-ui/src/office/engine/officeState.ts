@@ -982,7 +982,9 @@ export class OfficeState {
     const ch = this.characters.get(id);
     if (!ch) return;
     ch.isActive = false;
-    if (ch.seatId && ch.state === CharacterState.TYPE) restInChair(ch);
+    // custom: with a lounge, a restored idle agent heads there at once instead
+    // of first resting 2-4 minutes at its desk.
+    if (ch.seatId && ch.state === CharacterState.TYPE && !this.lounge()) restInChair(ch);
     else ch.seatTimer = 0;
     this.rebuildFurnitureInstances();
   }
