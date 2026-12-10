@@ -10,6 +10,8 @@ import {
   CONTEXT_GAUGE_GAP_PX,
   CONTEXT_GAUGE_HEIGHT_PX,
   CONTEXT_GAUGE_WIDTH_PX,
+  NAME_TAG_GAP_PX,
+  NAME_TAG_HEIGHT_PX,
   OVERLAY_BUBBLE_Z_INDEX,
   OVERLAY_LABEL_SELECTED_Z_INDEX,
   OVERLAY_LABEL_Z_INDEX,
@@ -195,18 +197,51 @@ export function ToolOverlay({
           );
         }
 
-        // Only show the label for hovered or selected agents (unless
-        // always-show is on) — the bubble renders regardless.
-        if (!alwaysShowOverlay && !isSelected && !isHovered) {
-          return bubbleNode && <Fragment key={id}>{bubbleNode}</Fragment>;
-        }
-
         // Position above character: the sprite's top edge (the tallest hair
         // reaches it), or the bubble's when one shows over the head.
         const sittingOffset = ch.state === CharacterState.TYPE ? CHARACTER_SITTING_OFFSET_PX : 0;
         const screenX = project.toScreenX(ch.x);
         const screenY = project.toScreenY(ch.y + sittingOffset - TOOL_OVERLAY_VERTICAL_OFFSET);
-        const labelBottom = Math.min(screenY, bubbleTop ?? screenY) - TOOL_OVERLAY_GAP_PX;
+        const headTop = Math.min(screenY, bubbleTop ?? screenY) - TOOL_OVERLAY_GAP_PX;
+
+        // custom: every agent (not sub-agents) always wears a small name tag
+        // over its head; the hover/selected status panel stacks above it.
+        const name = isSub ? undefined : (ch.title ?? ch.directoryName);
+        const nameNode = name ? (
+          <div
+            className="absolute -translate-x-1/2 -translate-y-full pointer-events-none flex items-center px-4 pixel-panel whitespace-nowrap max-w-[180px]"
+            style={{
+              left: screenX,
+              top: headTop,
+              height: NAME_TAG_HEIGHT_PX,
+              zIndex:
+                isSelected || isHovered ? OVERLAY_LABEL_SELECTED_Z_INDEX : OVERLAY_LABEL_Z_INDEX,
+            }}
+            data-testid="agent-name-tag"
+            title={ch.title && ch.directoryName ? ch.directoryName : undefined}
+          >
+            <span
+              className="overflow-hidden text-ellipsis block leading-none"
+              style={{ fontSize: '13px' }}
+            >
+              {name}
+            </span>
+          </div>
+        ) : null;
+        const labelBottom = name ? headTop - NAME_TAG_HEIGHT_PX - NAME_TAG_GAP_PX : headTop;
+
+        // Only show the label for hovered or selected agents (unless
+        // always-show is on) — the bubble and the name tag render regardless.
+        if (!alwaysShowOverlay && !isSelected && !isHovered) {
+          return (
+            (bubbleNode || nameNode) && (
+              <Fragment key={id}>
+                {bubbleNode}
+                {nameNode}
+              </Fragment>
+            )
+          );
+        }
 
         // A "Done" agent (finished turn: waiting bubble without awaitingInput)
         // shows ONLY its floating green checkmark bubble, never the label panel
@@ -224,6 +259,7 @@ export function ToolOverlay({
           return (
             <Fragment key={id}>
               {bubbleNode}
+              {id !== hoveredSubParentId && nameNode}
               <div
                 className="absolute"
                 style={{ left: screenX, top: screenY, pointerEvents: 'none' }}
@@ -293,6 +329,7 @@ export function ToolOverlay({
         return (
           <Fragment key={id}>
             {bubbleNode}
+            {nameNode}
             <div
               // The label grows upward from labelBottom, so extra lines and the
               // context gauge never reach down over the head.
@@ -336,14 +373,6 @@ export function ToolOverlay({
                   >
                     {activityText}
                   </span>
-                  {(ch.title ?? ch.directoryName) && (
-                    <span
-                      className="text-[14px] leading-none overflow-hidden text-ellipsis block"
-                      title={ch.title && ch.directoryName ? ch.directoryName : undefined}
-                    >
-                      {ch.title ?? ch.directoryName}
-                    </span>
-                  )}
                 </div>
                 {isSelected && !isSub && (
                   <Button

@@ -242,6 +242,9 @@ export const TOOL_OVERLAY_VERTICAL_OFFSET = 32;
 /** CSS px between the label's bottom and the sprite's top edge (or the bubble
  *  over it). Negative: most hair stops a little below that edge. */
 export const TOOL_OVERLAY_GAP_PX = -2;
+/** custom: the always-on name tag over each agent's head */
+export const NAME_TAG_HEIGHT_PX = 18;
+export const NAME_TAG_GAP_PX = 2;
 
 // ── Greeter + Intro bubble ──────────────────────────────────
 /** Reserved character id for the Intro's greeter. Far outside both real agent

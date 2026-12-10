@@ -77,6 +77,19 @@ Code: `formatToolStatus` in `server/src/providers/hook/claude/claude.ts`
 (test in `server/__tests__/claude.test.ts`) and the label panel in
 `webview-ui/src/office/components/ToolOverlay.tsx`.
 
+### 4. Name tags always shown
+
+Why: you had to hover each agent to see which chat it was.
+
+- Every agent (not sub-agents) always has a small name tag over its head:
+  its chat title, or its folder name before the chat has a title.
+- Hovering or selecting an agent shows the status box above the name tag.
+  The box shows only the status (and team role); the title line moved out
+  of it into the tag.
+- Size constants `NAME_TAG_HEIGHT_PX` / `NAME_TAG_GAP_PX` in
+  `webview-ui/src/constants.ts`; code in
+  `webview-ui/src/office/components/ToolOverlay.tsx`.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
