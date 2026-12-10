@@ -168,7 +168,7 @@ export function ToolOverlay({
         // Screen y of the bubble's top edge, when one shows: the label stacks above it.
         let bubbleTop: number | null = null;
         // custom: an agent blocked on the user — an approval, or a question it
-        // asked (AskUserQuestion) — wears a red "!" bubble until answered.
+        // asked (AskUserQuestion) — wears a "!" bubble until answered.
         const asking =
           !isSub && (agentTools[id] ?? []).some((t) => !t.done && t.status === ASKING_USER_STATUS);
         const needsUser = ch.bubbleType === 'permission' || asking;

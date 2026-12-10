@@ -21,7 +21,7 @@ function resolveBubbleSprite(data: BubbleSpriteJson): SpriteData {
 /** Permission bubble: white square with "..." in amber, and a tail pointer (11x13) */
 export const BUBBLE_PERMISSION_SPRITE: SpriteData = resolveBubbleSprite(bubblePermissionData);
 
-/** custom: attention bubble: white square with a red "!" — the agent needs you (11x13) */
+/** custom: attention bubble: round white speech bubble with a dark "!" — the agent needs you (12x13) */
 export const BUBBLE_ATTENTION_SPRITE: SpriteData = resolveBubbleSprite(bubbleAttentionData);
 
 /** Waiting bubble: white square with green checkmark, and a tail pointer (11x13) */

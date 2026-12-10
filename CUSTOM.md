@@ -122,7 +122,7 @@ Why: you had to hover each agent to see which chat it was.
 Why: an agent blocked on you should stand out.
 
 - An agent waiting for an approval, or one that asked you a question
-  (`AskUserQuestion`), shows a red "!" bubble over its head until you answer.
+  (`AskUserQuestion`), shows a round white speech bubble with a dark "!" over its head until you answer.
   It replaces upstream's amber "..." permission bubble.
 - An agent that simply finished its turn keeps the green checkmark.
 - Sprite `webview-ui/src/office/sprites/bubble-attention.json`
