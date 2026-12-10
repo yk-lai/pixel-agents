@@ -121,3 +121,30 @@ test('without a lounge an idle agent never holds a lounge seat', () => {
   run(os, 30);
   assert.ok(!ch.loungeSeatId);
 });
+
+test('a lead whose helper is still working stays seated at its desk, then rests', () => {
+  const os = seatedAgent(office('Lounge'));
+  const ch = os.characters.get(1)!;
+  os.addSubagent(1, 'toolu_bg');
+  os.setAgentActive(1, false);
+  run(os, 10);
+  assert.ok(!ch.loungeSeatId, 'no lounge seat');
+  assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'still at its desk');
+  assert.equal(ch.state, CharacterState.TYPE, 'seated');
+
+  os.removeSubagent(1, 'toolu_bg');
+  run(os, 15);
+  assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'went to the lounge once the helper left');
+});
+
+test('a lead resting in the lounge goes back to its desk when a helper starts', () => {
+  const os = seatedAgent(office('Lounge'));
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  run(os, 10);
+  assert.ok(ch.loungeSeatId, 'resting in the lounge');
+  os.addSubagent(1, 'toolu_bg');
+  run(os, 10);
+  assert.equal(ch.loungeSeatId, null);
+  assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'back at its desk');
+});

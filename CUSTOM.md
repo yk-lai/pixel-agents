@@ -53,6 +53,11 @@ Why: idle agents sitting at their desks looked the same as busy ones.
   inside the lounge. It walks back to its desk when work comes.
 - Two agents never share a lounge seat.
 - With no Lounge area, agents rest at their desks as before.
+- A lead whose helper (a background sub-agent character) is still in the
+  office counts as busy: it stays seated at its desk, not typing, and walks
+  back from the lounge when a helper starts (`Character.helpersWorking`, set
+  each frame in `officeState.update`). Upstream's `helperFollow.test.ts`
+  expected such a lead to wander off; that one assertion was changed.
 
 Main code: `webview-ui/src/office/engine/characters.ts` (state machine) and
 `webview-ui/src/office/engine/officeState.ts` (finds the lounge and its free
@@ -103,7 +108,7 @@ When a rebase conflicts, these are the likely places:
   `webview-ui/src/office/components/ToolOverlay.tsx`,
   `webview-ui/src/office/engine/characters.ts`,
   `webview-ui/src/office/engine/officeState.ts`,
-  `webview-ui/src/office/types.ts`
+  `webview-ui/src/office/types.ts`, `webview-ui/test/helperFollow.test.ts`
 
 After `core/asyncapi.yaml` conflicts, regenerate `core/src/messages.ts` rather
 than hand-merging it.

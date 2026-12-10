@@ -224,6 +224,8 @@ export interface Character extends Blinker {
   seatTimer: number;
   /** The lounge seat this character holds while it rests (not its own desk), or null */
   loungeSeatId?: string | null;
+  /** custom: a lead whose sub-agent character is still in the office (its helper is working) */
+  helpersWorking?: boolean;
   /** Whether this character represents a sub-agent (spawned by Task tool) */
   isSubagent: boolean;
   /** A helper's time since its last tool call ended (0 while working). */

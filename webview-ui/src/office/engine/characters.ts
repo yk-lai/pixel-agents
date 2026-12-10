@@ -163,6 +163,10 @@ export function updateCharacter(
   blockedTiles: Set<string>,
   lounge?: Lounge,
 ): void {
+  // custom: a lead whose helper (background sub-agent) is still working counts
+  // as busy here: it stays at (or goes back to) its desk rather than resting in
+  // the lounge. The renderer still draws it seated, not typing (isActive false).
+  const busy = ch.isActive || ch.helpersWorking === true;
   ch.frameTimer += dt;
 
   switch (ch.state) {
@@ -172,7 +176,7 @@ export function updateCharacter(
         ch.frame = (ch.frame + 1) % 2;
       }
       // Work came while resting in the lounge: stand up, IDLE walks to the desk.
-      if (ch.isActive && ch.loungeSeatId) {
+      if (busy && ch.loungeSeatId) {
         ch.loungeSeatId = null;
         ch.state = CharacterState.IDLE;
         ch.frame = 0;
@@ -180,7 +184,7 @@ export function updateCharacter(
         break;
       }
       // If no longer active, stand up and start wandering (after seatTimer expires)
-      if (!ch.isActive) {
+      if (!busy) {
         if (ch.seatTimer > 0) {
           ch.seatTimer -= dt;
           break;
@@ -201,7 +205,7 @@ export function updateCharacter(
       ch.frame = 0;
       if (ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
       // If became active, pathfind to seat
-      if (ch.isActive) {
+      if (busy) {
         ch.loungeSeatId = null;
         if (!ch.seatId) {
           // No seat assigned — type in place
@@ -302,7 +306,7 @@ export function updateCharacter(
         ch.x = center.x;
         ch.y = center.y;
 
-        if (ch.isActive) {
+        if (busy) {
           if (!ch.seatId) {
             // No seat — type in place
             ch.state = CharacterState.TYPE;
@@ -366,8 +370,8 @@ export function updateCharacter(
       stepAlongPath(ch, dt);
 
       // If became active while wandering, repath to seat
-      if (ch.isActive) ch.loungeSeatId = null;
-      if (ch.isActive && ch.seatId) {
+      if (busy) ch.loungeSeatId = null;
+      if (busy && ch.seatId) {
         const seat = seats.get(ch.seatId);
         if (seat) {
           const lastStep = ch.path[ch.path.length - 1];

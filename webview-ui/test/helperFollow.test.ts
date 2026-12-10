@@ -120,7 +120,9 @@ test("helpers stay around their lead's seat while the lead wanders off", () => {
   run(os, 10);
 
   assert.ok(distance(helper, seat) <= HELPER_FOLLOW_RADIUS_TILES, 'stays at the seat');
-  assert.ok(distance(helper, lead) > HELPER_FOLLOW_RADIUS_TILES, 'did not trail the lead');
+  // custom: a lead with a working helper counts as busy and walks back to its
+  // own seat (upstream let it wander off while the helper stayed behind).
+  assert.deepEqual([lead.tileCol, lead.tileRow], [5, 5], 'the lead went back to its seat');
 });
 
 test('a helper stays seated through the short gap between two tool calls', () => {

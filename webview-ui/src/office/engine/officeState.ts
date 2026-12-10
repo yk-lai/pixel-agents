@@ -1261,6 +1261,17 @@ export class OfficeState {
       this.greeter = null;
     }
 
+    // custom: leads with a live helper stay at their desk (see updateCharacter)
+    const leadsWithHelpers = new Set<number>();
+    for (const ch of this.characters.values()) {
+      if (ch.isSubagent && ch.parentAgentId !== null && ch.matrixEffect !== 'despawn') {
+        leadsWithHelpers.add(ch.parentAgentId);
+      }
+    }
+    for (const ch of this.characters.values()) {
+      if (!ch.isSubagent) ch.helpersWorking = leadsWithHelpers.has(ch.id);
+    }
+
     const toDelete: number[] = [];
     for (const ch of this.characters.values()) {
       tickBlink(ch, dt, ch.state === CharacterState.TYPE);
