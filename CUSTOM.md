@@ -86,8 +86,10 @@ Tests: `webview-ui/test/loungeRest.test.ts`. Note added to `CLAUDE.md`.
 
 The Lounge area itself is painted in the layout editor and saved in
 `~/.pixel-agents/layout.json`, which is not in this repo. That layout also
-has the left room extended 9 rows down with a second set of desks (12 desk
-seats in all), so no agent is seated on a Lounge sofa.
+has both rooms extended 9 rows down: the office gets a second set of desks
+(12 desk seats in all, so no agent is seated on a Lounge sofa), the coffee
+room a second sofa group (the black-and-white kitchen strip moved to its
+foot), and the doorway between them sits mid-wall.
 
 ### 3. Shorter, smaller status labels
 
@@ -154,7 +156,6 @@ When a rebase conflicts, these are the likely places:
 - `CLAUDE.md`
 - `core/asyncapi.yaml`, `core/src/messages.ts`, `core/src/provider.ts`
 - `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
-  `server/src/usageLimits.ts`,
   `server/src/providers/hook/claude/conversationTitle.ts`,
   `server/src/providers/hook/claude/constants.ts`,
   `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
@@ -166,6 +167,17 @@ When a rebase conflicts, these are the likely places:
   `webview-ui/src/office/types.ts`, `webview-ui/src/office/sprites/spriteData.ts`, `webview-ui/test/helperFollow.test.ts`,
   `webview-ui/src/office/engine/seatPlacement.ts`,
   `webview-ui/src/office/components/OfficeCanvas.tsx`
+- `webview-ui/src/App.tsx`, `webview-ui/src/components/AgentCard.tsx`,
+  `webview-ui/src/components/AgentCardBar.tsx`,
+  `webview-ui/src/components/AgentCardList.tsx`,
+  `webview-ui/src/components/MobileAgentBar.tsx`,
+  `webview-ui/src/mobile/MobileShell.tsx`
+
+Files that are ours alone (no upstream counterpart, so they never conflict):
+`CUSTOM.md`, `server/src/agentTitlesAndIdle.ts`,
+`server/__tests__/agentTitlesAndIdle.test.ts`, `webview-ui/src/office/despawn.ts`,
+`webview-ui/src/office/sprites/bubble-attention.json`,
+`webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.
 
 After `core/asyncapi.yaml` conflicts, regenerate `core/src/messages.ts` rather
 than hand-merging it.
