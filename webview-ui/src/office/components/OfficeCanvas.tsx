@@ -676,8 +676,8 @@ export function OfficeCanvas({
                   officeState.selectedAgentId = null;
                   officeState.cameraFollowId = null;
                   return;
-                } else if (!seat.assigned) {
-                  // Clicked available seat — reassign
+                } else if (officeState.isSeatFree(seatId, selectedCh)) {
+                  // Clicked available seat (custom: not held in the lounge) — reassign
                   officeState.reassignSeat(officeState.selectedAgentId, seatId);
                   officeState.selectedAgentId = null;
                   officeState.cameraFollowId = null;

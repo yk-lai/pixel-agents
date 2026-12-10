@@ -139,6 +139,8 @@ function loungeStep(
   if (!inLounge || ch.wanderCount >= ch.wanderLimit) {
     const seat = lounge.seatFor(ch);
     if (seat && walkTo(ch, seat.seatCol, seat.seatRow, tileMap, blockedTiles)) return true;
+    // No way to that seat: don't keep it from everyone else.
+    ch.loungeSeatId = null;
   }
   const target = lounge.tiles[Math.floor(Math.random() * lounge.tiles.length)];
   if (walkTo(ch, target.col, target.row, tileMap, blockedTiles)) {
@@ -148,7 +150,9 @@ function loungeStep(
   return inLounge;
 }
 
-/** A pause before the next idle step; none when the lounge is still to reach. */
+/** The pause after standing up: none when the lounge is still to reach, so
+ *  an agent whose turn ended heads there at once. (An unreachable lounge
+ *  still gets normal pauses: walks end with the plain wander pause.) */
 function idlePause(ch: Character, lounge: Lounge | undefined): number {
   if (lounge && !lounge.has(ch.tileCol, ch.tileRow)) return 0;
   return randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
@@ -193,8 +197,11 @@ export function updateCharacter(
         ch.state = CharacterState.IDLE;
         ch.frame = 0;
         ch.frameTimer = 0;
-        ch.wanderTimer = idlePause(ch, lounge);
+        // custom: a lounge chair is held only while walking to it and sitting
+        // on it; standing up frees it for others.
+        ch.loungeSeatId = null;
         ch.wanderCount = 0;
+        ch.wanderTimer = idlePause(ch, lounge);
         ch.wanderLimit = randomInt(WANDER_MOVES_BEFORE_REST_MIN, WANDER_MOVES_BEFORE_REST_MAX);
       }
       break;
@@ -336,6 +343,9 @@ export function updateCharacter(
             ch.frameTimer = 0;
             break;
           }
+          // Arrived anywhere else (e.g. sent to its desk by a click): the
+          // lounge chair it held is free again.
+          ch.loungeSeatId = null;
           // Check if arrived at assigned seat — sit down for a rest before wandering again
           if (ch.seatId) {
             const seat = seats.get(ch.seatId);
@@ -360,7 +370,8 @@ export function updateCharacter(
             }
           }
           ch.state = CharacterState.IDLE;
-          ch.wanderTimer = idlePause(ch, lounge);
+          // A normal pause, so a spot it was sent to by a click isn't left at once.
+          ch.wanderTimer = randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
         }
         ch.frame = 0;
         ch.frameTimer = 0;

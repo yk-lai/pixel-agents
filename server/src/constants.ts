@@ -28,7 +28,10 @@ export const EXTERNAL_STALE_CHECK_INTERVAL_MS = 30_000;
 /** An adopted (external) agent whose transcript has had no new data for this
  *  long leaves the office; it is re-adopted when its session acts again.
  *  Override with PIXEL_AGENTS_IDLE_HIDE_MS (milliseconds; 0 turns it off). */
-const IDLE_HIDE_OVERRIDE = Number(process.env.PIXEL_AGENTS_IDLE_HIDE_MS);
+// An unset, empty or blank value means "use the default" (Number('') is 0, which would turn it off).
+const IDLE_HIDE_OVERRIDE = process.env.PIXEL_AGENTS_IDLE_HIDE_MS?.trim()
+  ? Number(process.env.PIXEL_AGENTS_IDLE_HIDE_MS)
+  : Number.NaN;
 export const EXTERNAL_IDLE_HIDE_MS =
   Number.isFinite(IDLE_HIDE_OVERRIDE) && IDLE_HIDE_OVERRIDE >= 0
     ? IDLE_HIDE_OVERRIDE

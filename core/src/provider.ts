@@ -214,6 +214,9 @@ export interface HookProvider {
    *  recent conversations; undefined = this provider names no conversations
    *  (and is never asked to resume one). */
   conversationTitle?(transcriptPath: string): string | undefined;
+  /** custom: whether a session transcript is one the office never shows (for
+   *  Claude, a desktop /btw side chat). Undefined = every session is shown. */
+  isHiddenSession?(transcriptPath: string): boolean;
 
   /** Optional account-usage reporting (the office's usage bars). */
   readonly usageBridge?: UsageBridge;

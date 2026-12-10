@@ -238,15 +238,17 @@ export function ToolOverlay({
           </div>
         ) : null;
         const labelBottom = name ? headTop - NAME_TAG_HEIGHT_PX - NAME_TAG_GAP_PX : headTop;
+        // A hovered sub-agent's lead hides its tag, so the sub's label isn't covered.
+        const tagNode = id === hoveredSubParentId ? null : nameNode;
 
         // Only show the label for hovered or selected agents (unless
         // always-show is on) — the bubble and the name tag render regardless.
         if (!alwaysShowOverlay && !isSelected && !isHovered) {
           return (
-            (bubbleNode || nameNode) && (
+            (bubbleNode || tagNode) && (
               <Fragment key={id}>
                 {bubbleNode}
-                {nameNode}
+                {tagNode}
               </Fragment>
             )
           );
@@ -268,7 +270,7 @@ export function ToolOverlay({
           return (
             <Fragment key={id}>
               {bubbleNode}
-              {id !== hoveredSubParentId && nameNode}
+              {tagNode}
               <div
                 className="absolute"
                 style={{ left: screenX, top: screenY, pointerEvents: 'none' }}
@@ -338,7 +340,7 @@ export function ToolOverlay({
         return (
           <Fragment key={id}>
             {bubbleNode}
-            {nameNode}
+            {tagNode}
             <div
               // The label grows upward from labelBottom, so extra lines and the
               // context gauge never reach down over the head.

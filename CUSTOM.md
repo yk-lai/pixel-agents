@@ -29,18 +29,30 @@ sessions that had stopped, and with short /btw side chats.
 
 - **Chat title as label.** A new `agentTitle` server message
   (`core/asyncapi.yaml`, regenerated `core/src/messages.ts`) sends each
-  agent's conversation title on connect and every 30 s. The office label shows
-  it. The folder name moves to the hover text.
+  agent's conversation title on connect and every 30 s (an empty title after a
+  /clear, until the new chat is titled). The office label shows it. Titles go
+  to privileged (tokened) clients only, since a title can be your own prompt
+  text; a read-only viewer sees folder names. (The folder name no longer
+  shows once an agent has a title: the tag's tooltip can't appear, since the
+  tag ignores the mouse.)
 - **Hide idle agents.** An adopted (external) agent whose transcript has had
   no new data for 24 hours leaves the office. It comes back as soon as the
   session acts again. `PIXEL_AGENTS_IDLE_HIDE_MS` changes the limit; `0` turns
-  it off. Agents launched from the office are never hidden.
-- **Hide /btw side chats.** Sessions titled `btw: ...` are not adopted, and
-  are hidden if they get that title later.
+  it off. Agents launched from the office are never hidden, nor is one still
+  waiting on you (an approval, or a tool still open, such as a question). The
+  check also runs once when agents are restored at startup.
+- **Hide /btw side chats.** The Claude desktop app forks a side chat into its
+  own transcript and gives it a `custom-title` record `btw: <question>`. Such
+  sessions are not adopted, and are hidden for good if they get that title
+  later. Only that record counts: a prompt or generated title starting with
+  "btw" does not. The check is the provider's optional
+  `HookProvider.isHiddenSession` (`core/src/provider.ts`), which the Claude
+  provider implements in `providers/hook/claude/conversationTitle.ts`.
 
 Main code: `server/src/agentTitlesAndIdle.ts`. Small hooks in
 `server/src/agentRuntime.ts`, `server/src/fileWatcher.ts`,
 `server/src/clientMessageHandler.ts`, `server/src/constants.ts`,
+`server/src/usageLimits.ts` (`PRIVILEGED_BROADCAST_TYPES`),
 `webview-ui/src/hooks/useExtensionMessages.ts` and
 `webview-ui/src/office/components/ToolOverlay.tsx`.
 
@@ -51,7 +63,13 @@ Why: idle agents sitting at their desks looked the same as busy ones.
 - If the layout has an Area labelled `Lounge` (any case), an agent whose turn
   ends walks there, takes a free lounge seat (or stands), and wanders only
   inside the lounge. It walks back to its desk when work comes.
-- Two agents never share a lounge seat.
+- An agent holds its lounge seat while walking to it and sitting on it, and
+  lets it go when it stands up, walks anywhere else (say, sent to its desk
+  by a click), gets work, or the layout changes.
+- Two agents never share a lounge seat, and no seat picker (a new agent, a
+  teammate seated by its lead, a resumed conversation's old seat, a
+  click-move) gives out a chair another agent rests on (`isSeatFree`).
+- If the Lounge can't be reached, idle agents wander the office as before.
 - With no Lounge area, agents rest at their desks as before.
 - With a Lounge, an idle agent restored when the office loads goes there at
   once, instead of first resting 2-4 minutes at its desk (`restAgent`).
@@ -79,8 +97,8 @@ Why: the label showed raw shell commands and took up a lot of the office.
   ("Running: Start the dev server"), cut at 40 characters. Commands without a
   description still show the command, cut at 30 as before.
 - The label box above a character is smaller: text 18px (was 22), sub-agent
-  text 16px (was 20), team role 14px (was 18), title line 14px (was 16), and
-  less padding.
+  text 16px (was 20), team role 14px (was 18), and less padding. (Its title
+  line is gone: the title is in the name tag, see 4.)
 
 Code: `formatToolStatus` in `server/src/providers/hook/claude/claude.ts`
 (test in `server/__tests__/claude.test.ts`) and the label panel in
@@ -117,15 +135,20 @@ Why: an agent blocked on you should stand out.
 When a rebase conflicts, these are the likely places:
 
 - `CLAUDE.md`
-- `core/asyncapi.yaml`, `core/src/messages.ts`
+- `core/asyncapi.yaml`, `core/src/messages.ts`, `core/src/provider.ts`
 - `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
+  `server/src/usageLimits.ts`,
+  `server/src/providers/hook/claude/conversationTitle.ts`,
+  `server/src/providers/hook/claude/constants.ts`,
   `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
   `server/src/constants.ts`, `server/src/fileWatcher.ts`
 - `webview-ui/src/constants.ts`, `webview-ui/src/hooks/useExtensionMessages.ts`,
   `webview-ui/src/office/components/ToolOverlay.tsx`,
   `webview-ui/src/office/engine/characters.ts`,
   `webview-ui/src/office/engine/officeState.ts`,
-  `webview-ui/src/office/types.ts`, `webview-ui/src/office/sprites/spriteData.ts`, `webview-ui/test/helperFollow.test.ts`
+  `webview-ui/src/office/types.ts`, `webview-ui/src/office/sprites/spriteData.ts`, `webview-ui/test/helperFollow.test.ts`,
+  `webview-ui/src/office/engine/seatPlacement.ts`,
+  `webview-ui/src/office/components/OfficeCanvas.tsx`
 
 After `core/asyncapi.yaml` conflicts, regenerate `core/src/messages.ts` rather
 than hand-merging it.

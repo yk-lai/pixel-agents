@@ -157,3 +157,66 @@ test('an idle agent restored at its desk goes straight to the lounge', () => {
   run(os, 10);
   assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'in the lounge, not resting at its desk');
 });
+
+test('a lounge chair an agent rests on is not given to anyone else', () => {
+  // One lounge chair, b: agent 1 rests on it.
+  const os = new OfficeState(office('Lounge', ['b']));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.setAgentActive(1, true);
+  run(os, 1);
+  os.setAgentActive(1, false);
+  run(os, 10);
+  const resting = os.characters.get(1)!;
+  assert.equal(resting.loungeSeatId, 'b');
+
+  // A new agent asking for b (a resumed conversation's old seat) gets another seat.
+  os.addAgent(2, undefined, undefined, 'b', true);
+  assert.notEqual(os.characters.get(2)!.seatId, 'b');
+  // A teammate seated beside agent 1 never gets b either, nor the last agent
+  // when b is the only seat left.
+  os.addAgent(3, undefined, undefined, undefined, true, undefined, 1);
+  assert.notEqual(os.characters.get(3)!.seatId, 'b');
+  os.addAgent(4, undefined, undefined, undefined, true);
+  assert.notEqual(os.characters.get(4)!.seatId, 'b');
+  // Nor can an agent be moved onto it.
+  os.reassignSeat(2, 'b');
+  assert.notEqual(os.characters.get(2)!.seatId, 'b');
+  assert.equal(os.seats.get('b')!.assigned, false);
+});
+
+test('an unreachable lounge: idle agents wander the office and hold no lounge chair', () => {
+  // A wall column cuts the lounge off from the desks.
+  const layout = office('Lounge', ['b']);
+  for (let row = 0; row < ROWS; row++)
+    layout.tiles[row * COLS + LOUNGE_FROM_COL - 1] = TileType.WALL;
+  const os = new OfficeState(layout);
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.setAgentActive(1, true);
+  run(os, 1);
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  let walking = 0;
+  const frames = 60 * 30;
+  for (let i = 0; i < frames; i++) {
+    os.update(1 / 30);
+    if (ch.state === CharacterState.WALK) walking++;
+  }
+  assert.ok(ch.tileCol < LOUNGE_FROM_COL - 1, 'still on the office side');
+  assert.ok(!ch.loungeSeatId, 'holds no lounge chair it cannot reach');
+  assert.ok(walking < frames * 0.8, 'pauses between walks instead of walking nonstop');
+  os.addAgent(2, undefined, undefined, 'b', true);
+  assert.equal(os.characters.get(2)!.seatId, 'b', 'the lounge chair is still free for a desk');
+});
+
+test('an agent sent from its lounge chair to its desk lets the chair go', () => {
+  const os = seatedAgent(office('Lounge', ['b']));
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  run(os, 10);
+  assert.equal(ch.loungeSeatId, 'b', 'resting on b');
+  os.sendToSeat(1);
+  run(os, 10);
+  assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'at its desk');
+  assert.equal(ch.loungeSeatId, null, 'b is no longer held');
+  assert.equal(os.isSeatFree('b'), true);
+});

@@ -100,3 +100,5 @@ export const CLAUDE_SUBAGENT_TOOLS: ReadonlySet<string> = new Set(['Task', 'Agen
 export const CONVERSATION_TITLE_SCAN_BYTES = 256 * 1024;
 /** A title longer than this is cut, with an ellipsis. */
 export const CONVERSATION_TITLE_MAX_CHARS = 120;
+/** custom: the `custom-title` the Claude desktop app gives a /btw side chat ("btw: <question>"). */
+export const SIDE_CHAT_CUSTOM_TITLE = /^btw:\s/i;

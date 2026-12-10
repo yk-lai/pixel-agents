@@ -1,7 +1,11 @@
 import * as fs from 'fs';
 
 import { isRecord } from '../../../../../core/src/isRecord.js';
-import { CONVERSATION_TITLE_MAX_CHARS, CONVERSATION_TITLE_SCAN_BYTES } from './constants.js';
+import {
+  CONVERSATION_TITLE_MAX_CHARS,
+  CONVERSATION_TITLE_SCAN_BYTES,
+  SIDE_CHAT_CUSTOM_TITLE,
+} from './constants.js';
 
 /**
  * The title Claude Code shows for a session, read from its transcript.
@@ -20,11 +24,30 @@ import { CONVERSATION_TITLE_MAX_CHARS, CONVERSATION_TITLE_SCAN_BYTES } from './c
  * window's edge fails to parse and is skipped.
  */
 export function conversationTitle(transcriptPath: string): string | undefined {
+  const found = transcriptTitles(transcriptPath);
+  const title = found.custom ?? found.ai ?? found.prompt;
+  return title ? clip(title) : undefined;
+}
+
+/**
+ * custom: whether a transcript is a Claude desktop /btw side chat. The app
+ * forks the conversation into a new transcript and gives the fork a
+ * `custom-title` of "btw: <question>"; nothing else in the fork marks it
+ * (its records keep the parent's fields). Only that record is read, never the
+ * generated title or the last prompt, so a prompt starting "btw" is not one.
+ */
+export function isSideChatTranscript(transcriptPath: string): boolean {
+  const custom = transcriptTitles(transcriptPath).custom;
+  return custom !== undefined && SIDE_CHAT_CUSTOM_TITLE.test(custom.trim());
+}
+
+/** The newest title of each kind in a transcript (see conversationTitle). */
+function transcriptTitles(transcriptPath: string): Titles {
   let fd: number;
   try {
     fd = fs.openSync(transcriptPath, 'r');
   } catch {
-    return undefined;
+    return {};
   }
   try {
     const size = fs.fstatSync(fd).size;
@@ -34,10 +57,13 @@ export function conversationTitle(transcriptPath: string): string | undefined {
       late.custom === undefined && size > CONVERSATION_TITLE_SCAN_BYTES
         ? titlesIn(readChunk(fd, 0, CONVERSATION_TITLE_SCAN_BYTES))
         : {};
-    const title = late.custom ?? early.custom ?? late.ai ?? early.ai ?? late.prompt ?? early.prompt;
-    return title ? clip(title) : undefined;
+    return {
+      custom: late.custom ?? early.custom,
+      ai: late.ai ?? early.ai,
+      prompt: late.prompt ?? early.prompt,
+    };
   } catch {
-    return undefined;
+    return {};
   } finally {
     fs.closeSync(fd);
   }

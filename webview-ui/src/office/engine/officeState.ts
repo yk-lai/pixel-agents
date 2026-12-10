@@ -207,6 +207,9 @@ export class OfficeState {
     for (const seat of this.seats.values()) {
       seat.assigned = false;
     }
+    // custom: lounge holds are of the old layout (and characters are snapped
+    // back to their desks below); idle ones claim a lounge seat again.
+    for (const ch of this.characters.values()) ch.loungeSeatId = null;
 
     // First pass: try to keep characters at their existing seats
     for (const ch of this.characters.values()) {
@@ -348,14 +351,7 @@ export class OfficeState {
             has,
             seatFor: (ch) => {
               // A desk seat (assigned to an agent) is never a lounge seat.
-              const free = (uid: string): boolean => {
-                const seat = this.seats.get(uid);
-                if (!seat || seat.assigned) return false;
-                for (const other of this.characters.values()) {
-                  if (other !== ch && other.loungeSeatId === uid) return false;
-                }
-                return true;
-              };
+              const free = (uid: string): boolean => this.isSeatFree(uid, ch);
               if (ch.loungeSeatId && free(ch.loungeSeatId)) {
                 return this.seats.get(ch.loungeSeatId) ?? null;
               }
@@ -367,6 +363,19 @@ export class OfficeState {
           };
     this.loungeCache = { layout: this.layout, walkable: this.walkableTiles, lounge };
     return lounge;
+  }
+
+  /** custom: whether seat `uid` is free for `forCh` (or for a new agent):
+   *  not assigned as a desk, and not held as a lounge seat by anyone else (a
+   *  lounge hold isn't `seat.assigned`). Every seat picker asks this, or two
+   *  characters end up on one chair. */
+  isSeatFree(uid: string, forCh?: Character): boolean {
+    const seat = this.seats.get(uid);
+    if (!seat || seat.assigned) return false;
+    for (const other of this.characters.values()) {
+      if (other !== forCh && other.loungeSeatId === uid) return false;
+    }
+    return true;
   }
 
   /** Find the area label assigned to a seat's tile, or null. Public for e2e
@@ -419,8 +428,8 @@ export class OfficeState {
    */
   private findFreeSeat(directoryName?: string): string | null {
     const freeSeats: string[] = [];
-    for (const [uid, seat] of this.seats) {
-      if (!seat.assigned) freeSeats.push(uid);
+    for (const uid of this.seats.keys()) {
+      if (this.isSeatFree(uid)) freeSeats.push(uid);
     }
     if (freeSeats.length === 0) return null;
 
@@ -532,14 +541,13 @@ export class OfficeState {
     const anchor = nearAgentId !== undefined ? this.characters.get(nearAgentId) : undefined;
     const anchorAt = anchorTile(anchor, this.seats);
     let seatId: string | null = null;
-    if (preferredSeatId && this.seats.has(preferredSeatId)) {
-      const seat = this.seats.get(preferredSeatId)!;
-      if (!seat.assigned) {
-        seatId = preferredSeatId;
-      }
+    if (preferredSeatId && this.isSeatFree(preferredSeatId)) {
+      seatId = preferredSeatId;
     }
     if (!seatId && anchorAt) {
-      seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row);
+      seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
+        this.isSeatFree(uid),
+      );
     }
     if (!seatId) {
       seatId = this.findFreeSeat(directoryName);
@@ -716,6 +724,9 @@ export class OfficeState {
   reassignSeat(agentId: number, seatId: string): void {
     const ch = this.characters.get(agentId);
     if (!ch) return;
+    // custom: a desk or a chair another agent rests on in the lounge isn't free.
+    if (!this.isSeatFree(seatId, ch)) return;
+    ch.loungeSeatId = null;
     // Unassign old seat
     if (ch.seatId) {
       const old = this.seats.get(ch.seatId);
@@ -762,7 +773,9 @@ export class OfficeState {
     if (!teammate || !lead) return;
     const anchorAt = anchorTile(lead, this.seats);
     if (!anchorAt) return;
-    const target = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row);
+    const target = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
+      this.isSeatFree(uid, teammate),
+    );
     if (!target || target === teammate.seatId) return;
     const targetSeat = this.seats.get(target)!;
     const targetDist =

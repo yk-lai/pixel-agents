@@ -230,9 +230,10 @@ components:
     AgentTitle:
       description: >-
         The title of the conversation an agent is running (Claude Code's
-        /rename, else its generated title, else the last prompt). The office
-        labels the agent with it in place of its Directory name. Re-sent
-        periodically and on every connect.
+        /rename, else its generated title, else the last prompt), empty when
+        it has none yet. The office labels the agent with it in place of its
+        Directory name. Re-sent periodically and on every connect, to
+        privileged clients only.
       type: object
       additionalProperties: false
       required: [type, id, title]

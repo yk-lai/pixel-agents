@@ -36,16 +36,18 @@ export function anchorTile(
     : { col: anchor.tileCol, row: anchor.tileRow };
 }
 
-/** Free seat closest (Manhattan) to a tile — seats teammates beside their lead. */
+/** Free seat closest (Manhattan) to a tile — seats teammates beside their lead.
+ *  `isFree` (custom) decides what counts as free; by default, not assigned. */
 export function closestFreeSeat(
   seats: ReadonlyMap<string, SeatLike>,
   col: number,
   row: number,
+  isFree: (uid: string) => boolean = (uid) => seats.get(uid)?.assigned === false,
 ): string | null {
   let best: string | null = null;
   let bestDist = Infinity;
   for (const [uid, seat] of seats) {
-    if (seat.assigned) continue;
+    if (!isFree(uid)) continue;
     const d = Math.abs(seat.seatCol - col) + Math.abs(seat.seatRow - row);
     if (d < bestDist) {
       best = uid;
