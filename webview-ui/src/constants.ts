@@ -245,6 +245,8 @@ export const TOOL_OVERLAY_GAP_PX = -2;
 /** custom: the always-on name tag over each agent's head */
 export const NAME_TAG_HEIGHT_PX = 18;
 export const NAME_TAG_GAP_PX = 2;
+/** custom: the status the Claude provider gives an AskUserQuestion call (formatToolStatus) */
+export const ASKING_USER_STATUS = 'Waiting for your answer';
 
 // ── Greeter + Intro bubble ──────────────────────────────────
 /** Reserved character id for the Intro's greeter. Far outside both real agent

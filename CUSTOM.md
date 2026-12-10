@@ -65,7 +65,9 @@ seats). Label constant `LOUNGE_AREA_LABEL` in `webview-ui/src/constants.ts`.
 Tests: `webview-ui/test/loungeRest.test.ts`. Note added to `CLAUDE.md`.
 
 The Lounge area itself is painted in the layout editor and saved in
-`~/.pixel-agents/layout.json`, which is not in this repo.
+`~/.pixel-agents/layout.json`, which is not in this repo. That layout also
+has the left room extended 9 rows down with a second set of desks (12 desk
+seats in all), so no agent is seated on a Lounge sofa.
 
 ### 3. Shorter, smaller status labels
 
@@ -95,6 +97,19 @@ Why: you had to hover each agent to see which chat it was.
   `webview-ui/src/constants.ts`; code in
   `webview-ui/src/office/components/ToolOverlay.tsx`.
 
+### 5. "!" bubble when an agent needs you
+
+Why: an agent blocked on you should stand out.
+
+- An agent waiting for an approval, or one that asked you a question
+  (`AskUserQuestion`), shows a red "!" bubble over its head until you answer.
+  It replaces upstream's amber "..." permission bubble.
+- An agent that simply finished its turn keeps the green checkmark.
+- Sprite `webview-ui/src/office/sprites/bubble-attention.json`
+  (`BUBBLE_ATTENTION_SPRITE`); the question check matches the status text
+  `ASKING_USER_STATUS` in `webview-ui/src/constants.ts`, which must equal the
+  Claude provider's `formatToolStatus('AskUserQuestion')`.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
@@ -108,7 +123,7 @@ When a rebase conflicts, these are the likely places:
   `webview-ui/src/office/components/ToolOverlay.tsx`,
   `webview-ui/src/office/engine/characters.ts`,
   `webview-ui/src/office/engine/officeState.ts`,
-  `webview-ui/src/office/types.ts`, `webview-ui/test/helperFollow.test.ts`
+  `webview-ui/src/office/types.ts`, `webview-ui/src/office/sprites/spriteData.ts`, `webview-ui/test/helperFollow.test.ts`
 
 After `core/asyncapi.yaml` conflicts, regenerate `core/src/messages.ts` rather
 than hand-merging it.

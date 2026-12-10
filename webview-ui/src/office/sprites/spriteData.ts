@@ -2,6 +2,7 @@ import { SEATED_FRAME, SHEET_FRAMES } from '../../../../core/src/assets/seatedFr
 import { DEFAULT_CHARACTER_PROFILES } from '../../../../core/src/defaultCharacterProfiles.js';
 import type { Direction, SpriteData } from '../types.js';
 import { Direction as Dir } from '../types.js';
+import bubbleAttentionData from './bubble-attention.json';
 import bubblePermissionData from './bubble-permission.json';
 import bubblePetData from './bubble-pet.json';
 import bubbleWaitingData from './bubble-waiting.json';
@@ -19,6 +20,9 @@ function resolveBubbleSprite(data: BubbleSpriteJson): SpriteData {
 
 /** Permission bubble: white square with "..." in amber, and a tail pointer (11x13) */
 export const BUBBLE_PERMISSION_SPRITE: SpriteData = resolveBubbleSprite(bubblePermissionData);
+
+/** custom: attention bubble: white square with a red "!" — the agent needs you (11x13) */
+export const BUBBLE_ATTENTION_SPRITE: SpriteData = resolveBubbleSprite(bubbleAttentionData);
 
 /** Waiting bubble: white square with green checkmark, and a tail pointer (11x13) */
 export const BUBBLE_WAITING_SPRITE: SpriteData = resolveBubbleSprite(bubbleWaitingData);
