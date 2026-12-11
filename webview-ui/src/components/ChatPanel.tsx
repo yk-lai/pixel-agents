@@ -21,6 +21,7 @@ import {
 } from '../constants.js';
 import { onReconnect } from '../transport/onReconnect.js';
 import type { MessageTransport } from '../transport/types.js';
+import { ChatMarkdown } from './ChatMarkdown.js';
 import type { PanelShare } from './chatPanelSize.js';
 import { DEFAULT_PANEL_SHARE, dragShare, parsePanelShare } from './chatPanelSize.js';
 import { PixelIcon } from './ui/PixelIcon.js';
@@ -193,14 +194,13 @@ function ChatLine({ entry }: { entry: AgentChatEntry }) {
   if (entry.kind === 'tool') {
     return <div className="chat-panel-tool text-text-muted truncate">· {entry.text}</div>;
   }
-  return (
-    <div
-      className={`whitespace-pre-wrap break-words ${
-        entry.kind === 'user' ? 'text-accent' : 'text-text'
-      }`}
-    >
-      {entry.kind === 'user' ? '> ' : ''}
-      {entry.text}
-    </div>
-  );
+  if (entry.kind === 'assistant') {
+    return (
+      <div className="text-text break-words">
+        <ChatMarkdown text={entry.text} />
+      </div>
+    );
+  }
+  // What the user typed, shown as typed.
+  return <div className="text-accent whitespace-pre-wrap break-words">&gt; {entry.text}</div>;
 }

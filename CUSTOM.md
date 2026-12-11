@@ -197,6 +197,12 @@ Why: see what an agent is doing or said without finding its window.
   browser, and a double-click on its header puts it back to 80%. Messages
   are in the system font (`.chat-panel-text` in `index.css`); the header
   keeps the pixel font.
+- Replies are rendered as markdown: bold, italic, inline code, code blocks,
+  headings, lists, tables, quotes, rules and links (http, https and mailto
+  only). It is a small parser of our own (`chatMarkdownParser.ts`, tests in
+  `webview-ui/test/chatMarkdownParser.test.ts`) that builds React elements
+  (`ChatMarkdown.tsx`), never HTML, so a chat can't inject markup. Your own
+  messages stay as typed.
 - Page: `webview-ui/src/components/ChatPanel.tsx` (size rules in
   `chatPanelSize.ts`, tests in `webview-ui/test/chatPanelSize.test.ts`),
   shown from `App.tsx`.
@@ -236,6 +242,8 @@ Files that are ours alone (no upstream counterpart, so they never conflict):
 `server/__tests__/parkedTranscripts.test.ts`, `server/src/agentChat.ts`,
 `server/__tests__/agentChat.test.ts`, `webview-ui/src/components/ChatPanel.tsx`,
 `webview-ui/src/components/chatPanelSize.ts`, `webview-ui/test/chatPanelSize.test.ts`,
+`webview-ui/src/components/ChatMarkdown.tsx`, `webview-ui/src/components/chatMarkdownParser.ts`,
+`webview-ui/test/chatMarkdownParser.test.ts`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.
