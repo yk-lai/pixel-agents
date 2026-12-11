@@ -132,6 +132,7 @@ export interface AgentChat {
 export interface AgentChatEntry {
   kind: AnonymousSchema_22;
   text: string;
+  at?: string;
 }
 
 export type AnonymousSchema_22 = 'user' | 'assistant' | 'tool';

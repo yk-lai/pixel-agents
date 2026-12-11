@@ -280,6 +280,11 @@ components:
           enum: [user, assistant, tool]
         text:
           type: string
+        at:
+          description: >-
+            When the entry was written (the transcript record's ISO 8601
+            timestamp); absent when the record has none.
+          type: string
 
     AgentClosed:
       description: An agent has been removed from the office.

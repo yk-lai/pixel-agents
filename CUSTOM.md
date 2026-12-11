@@ -203,6 +203,10 @@ Why: see what an agent is doing or said without finding its window.
   `webview-ui/test/chatMarkdownParser.test.ts`) that builds React elements
   (`ChatMarkdown.tsx`), never HTML, so a chat can't inject markup. Your own
   messages stay as typed.
+- Each message shows when it was written ("sent at 16:02"; with the day
+  before today, and the year in another year), from the transcript record's
+  `timestamp` (`agentChat` entries' `at`; `chatSentAt.ts`, tests in
+  `webview-ui/test/chatSentAt.test.ts`). A tool line shows its time on hover.
 - Page: `webview-ui/src/components/ChatPanel.tsx` (size rules in
   `chatPanelSize.ts`, tests in `webview-ui/test/chatPanelSize.test.ts`),
   shown from `App.tsx`.
@@ -243,7 +247,8 @@ Files that are ours alone (no upstream counterpart, so they never conflict):
 `server/__tests__/agentChat.test.ts`, `webview-ui/src/components/ChatPanel.tsx`,
 `webview-ui/src/components/chatPanelSize.ts`, `webview-ui/test/chatPanelSize.test.ts`,
 `webview-ui/src/components/ChatMarkdown.tsx`, `webview-ui/src/components/chatMarkdownParser.ts`,
-`webview-ui/test/chatMarkdownParser.test.ts`,
+`webview-ui/test/chatMarkdownParser.test.ts`, `webview-ui/src/components/chatSentAt.ts`,
+`webview-ui/test/chatSentAt.test.ts`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.

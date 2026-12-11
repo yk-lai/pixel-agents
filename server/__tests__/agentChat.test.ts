@@ -229,3 +229,17 @@ describe('ChatWatch', () => {
     watch.stop();
   });
 });
+
+describe('chat entry times', () => {
+  beforeEach(() => setHookProvider(claudeProvider));
+
+  it('carries the record timestamp, and none when the record has none', () => {
+    const at = '2026-12-11T07:03:51.694Z';
+    expect(
+      chatEntriesOf(JSON.stringify({ type: 'user', timestamp: at, message: { content: 'hi' } })),
+    ).toEqual([{ kind: 'user', text: 'hi', at }]);
+    expect(chatEntriesOf(JSON.stringify({ type: 'user', message: { content: 'hi' } }))).toEqual([
+      { kind: 'user', text: 'hi' },
+    ]);
+  });
+});

@@ -706,6 +706,10 @@
 .chat-panel-text .chat-panel-tool {
   font-size: 12px;
 }
+.chat-panel-text .chat-panel-sent {
+  font-size: 11px;
+  margin-top: 2px;
+}
 
 /* custom: markdown in the chat panel's replies (ChatMarkdown.tsx). */
 .chat-md > * + * {

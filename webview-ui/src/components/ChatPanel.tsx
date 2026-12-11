@@ -24,6 +24,7 @@ import type { MessageTransport } from '../transport/types.js';
 import { ChatMarkdown } from './ChatMarkdown.js';
 import type { PanelShare } from './chatPanelSize.js';
 import { DEFAULT_PANEL_SHARE, dragShare, parsePanelShare } from './chatPanelSize.js';
+import { formatSentAt } from './chatSentAt.js';
 import { PixelIcon } from './ui/PixelIcon.js';
 
 /** The edges and corners that resize the panel, and the axes each moves. */
@@ -190,17 +191,37 @@ export function ChatPanel({ agentId, title, transport, onClose }: ChatPanelProps
   );
 }
 
+function SentAt({ at }: { at?: string }) {
+  const label = formatSentAt(at);
+  return label ? <div className="chat-panel-sent text-text-muted">sent at {label}</div> : null;
+}
+
 function ChatLine({ entry }: { entry: AgentChatEntry }) {
   if (entry.kind === 'tool') {
-    return <div className="chat-panel-tool text-text-muted truncate">· {entry.text}</div>;
+    // A tool line stays one line: its time shows on hover.
+    const label = formatSentAt(entry.at);
+    return (
+      <div
+        className="chat-panel-tool text-text-muted truncate"
+        title={label ? `sent at ${label}` : undefined}
+      >
+        · {entry.text}
+      </div>
+    );
   }
   if (entry.kind === 'assistant') {
     return (
       <div className="text-text break-words">
         <ChatMarkdown text={entry.text} />
+        <SentAt at={entry.at} />
       </div>
     );
   }
   // What the user typed, shown as typed.
-  return <div className="text-accent whitespace-pre-wrap break-words">&gt; {entry.text}</div>;
+  return (
+    <div className="break-words">
+      <div className="text-accent whitespace-pre-wrap">&gt; {entry.text}</div>
+      <SentAt at={entry.at} />
+    </div>
+  );
 }

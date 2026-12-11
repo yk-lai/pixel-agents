@@ -66,9 +66,10 @@ function entriesOfRecord(
   const message = record.message as { content?: unknown } | undefined;
   const content = message?.content ?? record.content;
   const entries: AgentChatEntry[] = [];
+  const at = typeof record.timestamp === 'string' ? record.timestamp : undefined;
   const push = (kind: AgentChatEntry['kind'], text: string) => {
     const t = clip(text);
-    if (t) entries.push({ kind, text: t });
+    if (t) entries.push(at ? { kind, text: t, at } : { kind, text: t });
   };
 
   if (record.type === 'user') {
