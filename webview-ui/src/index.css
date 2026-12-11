@@ -703,6 +703,11 @@
   font-size: 13px;
   line-height: 1.45;
 }
+/* The panel's body is a scrolling flex column: without this, its lines shrink
+   to fit (a one-line tool row, which hides its overflow, down to nothing). */
+.chat-panel-text > * {
+  flex-shrink: 0;
+}
 .chat-panel-text .chat-panel-tool {
   font-size: 12px;
 }
