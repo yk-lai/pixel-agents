@@ -34,6 +34,36 @@ function isSubagentTool(toolName: string | null | undefined): boolean {
 }
 
 /** Register the HookProvider that owns CLI-specific formatting and team metadata extraction. */
+/** custom: the tags a local slash command's own user records start with (its
+ *  echo, its output, the caveat before it). */
+const LOCAL_COMMAND_RECORD =
+  /^\s*<(command-name|command-message|local-command-stdout|local-command-stderr|local-command-caveat)>/;
+
+/**
+ * custom: a user record Claude Code wrote itself rather than one the user
+ * typed: a compaction summary (`isCompactSummary`), a meta note (`isMeta`), or
+ * a local slash command's echo and output. Read as a prompt, it started a turn
+ * that no Stop hook ever ends (a /compact left the agent "working" for good).
+ * A slash command that does run the model still gets its turn from the tool
+ * and Stop events that follow.
+ */
+export function isHarnessUserRecord(record: {
+  isMeta?: unknown;
+  isCompactSummary?: unknown;
+  message?: { content?: unknown };
+  content?: unknown;
+}): boolean {
+  if (record.isMeta === true || record.isCompactSummary === true) return true;
+  const content = record.message?.content ?? record.content;
+  let text: unknown = content;
+  if (Array.isArray(content)) {
+    const texts = content.filter((b) => (b as { type?: string })?.type === 'text');
+    if (texts.length !== content.length || texts.length === 0) return false;
+    text = (texts[0] as { text?: unknown }).text;
+  }
+  return typeof text === 'string' && LOCAL_COMMAND_RECORD.test(text);
+}
+
 export function setHookProvider(provider: HookProvider): void {
   hookProvider = provider;
 }
@@ -430,13 +460,13 @@ export function processTranscriptLine(
           if (agent.activeToolIds.size === 0) {
             agent.hadToolsInTurn = false;
           }
-        } else {
+        } else if (!isHarnessUserRecord(record)) {
           // New user text prompt — new turn starting
           cancelWaitingTimer(agentId, waitingTimers);
           clearAgentActivity(agent, agentId, agents, permissionTimers);
           agent.hadToolsInTurn = false;
         }
-      } else if (typeof content === 'string' && content.trim()) {
+      } else if (typeof content === 'string' && content.trim() && !isHarnessUserRecord(record)) {
         // New user text prompt — new turn starting
         cancelWaitingTimer(agentId, waitingTimers);
         clearAgentActivity(agent, agentId, agents, permissionTimers);

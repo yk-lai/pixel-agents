@@ -154,6 +154,20 @@ Why: clear finished agents out of the office without closing their sessions.
 - A read-only (view-only) page draws no × on the labels or the agent cards
   and ignores Delete, since the server refuses those anyway.
 
+### 7. A /compact no longer leaves an agent "working"
+
+Why: Orchestrator stayed at its desk as busy after a `/compact`.
+
+- A compaction writes user records Claude Code made itself: the summary
+  (`isCompactSummary`), a meta caveat (`isMeta`), the `/compact` echo
+  (`<command-name>`) and its output (`<local-command-stdout>`). The transcript
+  parser read each as a new prompt, which starts a turn, and no Stop hook ever
+  ends a local command's "turn". Those records are now skipped as turn starts
+  (`isHarnessUserRecord` in `server/src/transcriptParser.ts`; tests in
+  `server/__tests__/harnessUserRecords.test.ts`). A slash command that does
+  run the model still gets its turn from the tool and Stop events after it.
+- This is an upstream bug too, so it is a candidate to send upstream.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
@@ -164,7 +178,8 @@ When a rebase conflicts, these are the likely places:
   `server/src/providers/hook/claude/conversationTitle.ts`,
   `server/src/providers/hook/claude/constants.ts`,
   `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
-  `server/src/constants.ts`, `server/src/fileWatcher.ts`
+  `server/src/constants.ts`, `server/src/fileWatcher.ts`,
+  `server/src/transcriptParser.ts`
 - `webview-ui/src/constants.ts`, `webview-ui/src/hooks/useExtensionMessages.ts`,
   `webview-ui/src/office/components/ToolOverlay.tsx`,
   `webview-ui/src/office/engine/characters.ts`,
@@ -180,7 +195,8 @@ When a rebase conflicts, these are the likely places:
 
 Files that are ours alone (no upstream counterpart, so they never conflict):
 `CUSTOM.md`, `server/src/agentTitlesAndIdle.ts`,
-`server/__tests__/agentTitlesAndIdle.test.ts`, `webview-ui/src/office/despawn.ts`,
+`server/__tests__/agentTitlesAndIdle.test.ts`, `server/__tests__/harnessUserRecords.test.ts`,
+`webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.
 
