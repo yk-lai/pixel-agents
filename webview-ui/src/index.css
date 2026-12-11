@@ -708,8 +708,12 @@
 .chat-panel-text > * {
   flex-shrink: 0;
 }
+/* Tool lines are the office's own status text, so they keep its pixel font
+   (16px, the smallest size it is drawn at elsewhere). */
 .chat-panel-text .chat-panel-tool {
-  font-size: 12px;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  line-height: 1.2;
 }
 .chat-panel-text .chat-panel-sent {
   font-size: 11px;

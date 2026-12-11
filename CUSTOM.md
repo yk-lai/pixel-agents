@@ -195,8 +195,8 @@ Why: see what an agent is doing or said without finding its window.
 - The panel is centred and 80% of the office's width and height. Drag any
   edge or corner to resize it (it stays centred); the size is kept per
   browser, and a double-click on its header puts it back to 80%. Messages
-  are in the system font (`.chat-panel-text` in `index.css`); the header
-  keeps the pixel font.
+  are in the system font (`.chat-panel-text` in `index.css`); the header and
+  the tool lines keep the pixel font.
 - Replies are rendered as markdown: bold, italic, inline code, code blocks,
   headings, lists, tables, quotes, rules and links (http, https and mailto
   only). It is a small parser of our own (`chatMarkdownParser.ts`, tests in
