@@ -462,6 +462,12 @@ export function useExtensionMessages(
           if (isHeadlessAgent(msg.isExternal as boolean | undefined)) {
             os.setHeadless(id, true);
           }
+          // custom: an adopted (external) session starts at rest, as a
+          // restored one does. A character starts "active", and an idle
+          // session adopted mid-run (or one coming back after Delete) gets no
+          // status until its next turn, so it sat at its desk as busy and
+          // Delete refused it. Its first tool or status still makes it active.
+          if (msg.isExternal) os.restAgent(id);
         }
         saveAgentSeats(os);
       } else if (msg.type === 'agentClosed') {

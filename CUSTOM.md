@@ -146,6 +146,11 @@ Why: clear finished agents out of the office without closing their sessions.
 - It comes back (spawn effect) the moment its session acts again. Any adopted
   session the office has seen before now returns in its remembered look and
   asks for its old seat (`conversationLook`, as a resumed conversation does).
+- An agent the office adopts while running (an outside chat, or a despawned
+  one coming back) starts at rest, as a restored one does
+  (`useExtensionMessages`, `agentCreated` with `isExternal`). It used to start
+  "active" and, with no status until its next turn, sat at its desk as busy
+  where Delete refused it.
 - A read-only (view-only) page draws no × on the labels or the agent cards
   and ignores Delete, since the server refuses those anyway.
 
