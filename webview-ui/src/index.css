@@ -715,14 +715,16 @@
   font-size: 16px;
   line-height: 1;
 }
-/* A run of tool lines sits flush, line under line, instead of the 8px gap
-   between messages. */
-.chat-panel-text .chat-panel-tool + .chat-panel-tool {
-  margin-top: -8px;
+/* A run of tool lines is one box, its lines flush, like a terminal snippet. */
+.chat-panel-text .chat-panel-tools {
+  background: var(--color-bg-dark);
+  border: 1px solid var(--color-border);
+  padding: 4px 8px;
 }
 .chat-panel-text .chat-panel-sent {
   font-size: 11px;
   margin-top: 2px;
+  text-align: right;
 }
 
 /* custom: markdown in the chat panel's replies (ChatMarkdown.tsx). */

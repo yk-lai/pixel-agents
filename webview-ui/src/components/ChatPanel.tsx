@@ -21,6 +21,7 @@ import {
 } from '../constants.js';
 import { onReconnect } from '../transport/onReconnect.js';
 import type { MessageTransport } from '../transport/types.js';
+import { chatRows } from './chatGroups.js';
 import { ChatMarkdown } from './ChatMarkdown.js';
 import type { PanelShare } from './chatPanelSize.js';
 import { DEFAULT_PANEL_SHARE, dragShare, parsePanelShare } from './chatPanelSize.js';
@@ -183,9 +184,18 @@ export function ChatPanel({ agentId, title, transport, onClose }: ChatPanelProps
       >
         {entries === null && <span className="text-sm text-text-muted">Loading…</span>}
         {entries?.length === 0 && <span className="text-sm text-text-muted">No messages yet.</span>}
-        {entries?.map((entry, i) => (
-          <ChatLine key={i} entry={entry} />
-        ))}
+        {entries &&
+          chatRows(entries).map((row) =>
+            row.kind === 'tools' ? (
+              <div key={row.key} className="chat-panel-tools">
+                {row.entries.map((entry, j) => (
+                  <ChatLine key={j} entry={entry} />
+                ))}
+              </div>
+            ) : (
+              <ChatLine key={row.key} entry={row.entry} />
+            ),
+          )}
       </div>
     </div>
   );

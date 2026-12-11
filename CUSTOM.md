@@ -206,7 +206,9 @@ Why: see what an agent is doing or said without finding its window.
 - Each message shows when it was written ("sent at 16:02"; with the day
   before today, and the year in another year), from the transcript record's
   `timestamp` (`agentChat` entries' `at`; `chatSentAt.ts`, tests in
-  `webview-ui/test/chatSentAt.test.ts`). A tool line shows its time on hover.
+  `webview-ui/test/chatSentAt.test.ts`), right-aligned under it. A tool line
+  shows its time on hover; each run of tool lines sits in one box
+  (`chatGroups.ts`, tests in `webview-ui/test/chatGroups.test.ts`).
 - Page: `webview-ui/src/components/ChatPanel.tsx` (size rules in
   `chatPanelSize.ts`, tests in `webview-ui/test/chatPanelSize.test.ts`),
   shown from `App.tsx`.
@@ -248,7 +250,8 @@ Files that are ours alone (no upstream counterpart, so they never conflict):
 `webview-ui/src/components/chatPanelSize.ts`, `webview-ui/test/chatPanelSize.test.ts`,
 `webview-ui/src/components/ChatMarkdown.tsx`, `webview-ui/src/components/chatMarkdownParser.ts`,
 `webview-ui/test/chatMarkdownParser.test.ts`, `webview-ui/src/components/chatSentAt.ts`,
-`webview-ui/test/chatSentAt.test.ts`,
+`webview-ui/test/chatSentAt.test.ts`, `webview-ui/src/components/chatGroups.ts`,
+`webview-ui/test/chatGroups.test.ts`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.
