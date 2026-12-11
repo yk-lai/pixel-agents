@@ -713,12 +713,12 @@
 .chat-panel-text .chat-panel-tool {
   font-family: var(--font-pixel);
   font-size: 16px;
-  line-height: 1.2;
+  line-height: 1;
 }
-/* A run of tool lines sits close together: 2px apart instead of the 8px gap
+/* A run of tool lines sits flush, line under line, instead of the 8px gap
    between messages. */
 .chat-panel-text .chat-panel-tool + .chat-panel-tool {
-  margin-top: -6px;
+  margin-top: -8px;
 }
 .chat-panel-text .chat-panel-sent {
   font-size: 11px;
