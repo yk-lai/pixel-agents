@@ -215,7 +215,7 @@ function ChatLine({ entry }: { entry: AgentChatEntry }) {
         className="chat-panel-tool text-text-muted truncate"
         title={label ? `sent at ${label}` : undefined}
       >
-        · {entry.text}
+        {entry.text}
       </div>
     );
   }

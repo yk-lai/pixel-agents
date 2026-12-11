@@ -199,7 +199,8 @@ Why: see what an agent is doing or said without finding its window.
   the tool lines keep the pixel font.
 - Replies are rendered as markdown: bold, italic, inline code, code blocks,
   headings, lists, tables, quotes, rules and links (http, https and mailto
-  only). It is a small parser of our own (`chatMarkdownParser.ts`, tests in
+  only; `_` inside a word, as in snake_case, and unpaired stars, as in
+  `src/**/*.ts`, stay as typed). It is a small parser of our own (`chatMarkdownParser.ts`, tests in
   `webview-ui/test/chatMarkdownParser.test.ts`) that builds React elements
   (`ChatMarkdown.tsx`), never HTML, so a chat can't inject markup. Your own
   messages stay as typed.
@@ -207,8 +208,8 @@ Why: see what an agent is doing or said without finding its window.
   before today, and the year in another year), from the transcript record's
   `timestamp` (`agentChat` entries' `at`; `chatSentAt.ts`, tests in
   `webview-ui/test/chatSentAt.test.ts`), right-aligned under it. A tool line
-  shows its time on hover; each run of tool lines sits in one box
-  (`chatGroups.ts`, tests in `webview-ui/test/chatGroups.test.ts`).
+  shows its time on hover; each run of tool lines sits in one box, one line
+  per tool with no bullet (`chatGroups.ts`, tests in `webview-ui/test/chatGroups.test.ts`).
 - Page: `webview-ui/src/components/ChatPanel.tsx` (size rules in
   `chatPanelSize.ts`, tests in `webview-ui/test/chatPanelSize.test.ts`),
   shown from `App.tsx`.

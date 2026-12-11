@@ -23,20 +23,45 @@ export type Block =
   | { t: 'quote'; inline: Inline[] }
   | { t: 'hr' };
 
-const FENCE = /^\s*(```|~~~)/;
+// A backtick fence's info string holds no backtick (```npm test``` is inline code).
+const FENCE = /^\s*(`{3,}(?!.*`)|~{3,})/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBERED = /^\s*(\d+)[.)]\s+(.*)$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
-const TABLE_DIVIDER = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+// A divider needs a pipe, so a bare `---` under a line stays a rule.
+const TABLE_DIVIDER = /^(?=.*\|)\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 const QUOTE = /^\s*>\s?(.*)$/;
 const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
+// [text](url); the URL may hold one level of balanced parentheses (wiki/Foo_(bar)).
+const LINK = /^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/;
 
+/** A table row's cells: split on `|`, except an escaped `\|` or one inside `code`. */
 function cells(line: string): string[] {
   let s = line.trim();
   if (s.startsWith('|')) s = s.slice(1);
   if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
-  return s.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+  const out: string[] = [];
+  let cell = '';
+  let ticks = 0; // the backtick run that opened the code span we're in, or 0
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\' && s[i + 1] === '|') {
+      cell += '|';
+      i++;
+    } else if (c === '`') {
+      const run = /^`+/.exec(s.slice(i))![0].length;
+      if (!ticks) ticks = s.indexOf('`'.repeat(run), i + run) > 0 ? run : 0;
+      else if (run === ticks) ticks = 0;
+      cell += '`'.repeat(run);
+      i += run - 1;
+    } else if (c === '|' && !ticks) {
+      out.push(cell.trim());
+      cell = '';
+    } else cell += c;
+  }
+  out.push(cell.trim());
+  return out;
 }
 
 function isTableStart(lines: string[], i: number): boolean {
@@ -70,9 +95,13 @@ export function parseMarkdown(source: string): Block[] {
     }
     const fence = FENCE.exec(line);
     if (fence) {
+      // Closed by a bare run of the same character at least as long.
+      const close = new RegExp(`^\\s*${fence[1][0]}{${fence[1].length},}\\s*$`);
       const body: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].trim().startsWith(fence[1])) body.push(lines[i++]);
+      // An indented fence (under a list item) takes its indent off the body.
+      const indent = new RegExp(`^[ \\t]{0,${line.length - line.trimStart().length}}`);
+      while (i < lines.length && !close.test(lines[i])) body.push(lines[i++].replace(indent, ''));
       i++; // the closing fence (or past the end)
       blocks.push({ t: 'code', text: body.join('\n') });
       continue;
@@ -109,7 +138,12 @@ export function parseMarkdown(source: string): Block[] {
         if (m) {
           items.push(ordered ? m[2] : m[1]);
           i++;
-        } else if (lines[i].trim() !== '' && /^\s+/.test(lines[i]) && items.length > 0) {
+        } else if (
+          lines[i].trim() !== '' &&
+          /^\s+/.test(lines[i]) &&
+          !FENCE.test(lines[i]) && // an indented code block ends the list and shows as code
+          items.length > 0
+        ) {
           // An indented continuation of the item above.
           items[items.length - 1] += '\n' + lines[i++].trim();
         } else break;
@@ -168,34 +202,26 @@ export function parseInline(text: string): Inline[] {
         continue;
       }
     }
-    if ((c === '*' || c === '_') && text[i + 1] === c) {
-      const end = text.indexOf(c + c, i + 2);
-      if (end > i + 2) {
-        flush();
-        out.push({ t: 'bold', children: parseInline(text.slice(i + 2, end)) });
-        i = end + 2;
-        continue;
-      }
-    }
     if (c === '*' || c === '_') {
-      const end = text.indexOf(c, i + 1);
-      const prev = text[i - 1];
-      // _ inside a word (snake_case) is not emphasis; nor is a lone * before a space.
-      const opens = !(c === '_' && prev && /\w/.test(prev)) && text[i + 1] !== ' ';
-      if (
-        opens &&
-        end > i + 1 &&
-        text[end - 1] !== ' ' &&
-        !(c === '_' && /\w/.test(text[end + 1] ?? ''))
-      ) {
+      const run = runLength(text, i);
+      const n = Math.min(run, 3);
+      const end = canOpen(text, i, c, n) ? closerOf(text, i + n, c, n) : -1;
+      if (end > 0) {
         flush();
-        out.push({ t: 'italic', children: parseInline(text.slice(i + 1, end)) });
-        i = end + 1;
+        const children = parseInline(text.slice(i + n, end));
+        if (n === 1) out.push({ t: 'italic', children });
+        else if (n === 2) out.push({ t: 'bold', children });
+        else out.push({ t: 'bold', children: [{ t: 'italic', children }] });
+        i = end + n;
         continue;
       }
+      // Not emphasis: keep the whole run as text, so its pieces can't pair up.
+      plain += c.repeat(run);
+      i += run;
+      continue;
     }
     if (c === '[') {
-      const m = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(text.slice(i));
+      const m = LINK.exec(text.slice(i));
       if (m) {
         flush();
         if (SAFE_HREF.test(m[2])) out.push({ t: 'link', href: m[2], children: parseInline(m[1]) });
@@ -209,4 +235,77 @@ export function parseInline(text: string): Inline[] {
   }
   flush();
   return out;
+}
+
+/** How many of the character at `i` follow in a row from `i`. */
+function runLength(text: string, i: number): number {
+  let n = 1;
+  while (text[i + n] === text[i]) n++;
+  return n;
+}
+
+/**
+ * Whether the run of `n` × `c` at `i` can open emphasis: not followed by a
+ * space, and `_` not inside a word (snake_case, __init__).
+ */
+function canOpen(text: string, i: number, c: string, n: number): boolean {
+  const next = text[i + n] ?? '';
+  if (next === '' || /\s/.test(next)) return false;
+  return !(c === '_' && /\w/.test(text[i - 1] ?? ''));
+}
+
+/**
+ * Where the closer of an `n` × `c` opener starts, searching from `from`: first
+ * with nesting (inner runs of `c` opened on the way must close first, so
+ * `**a *b*** and **c**` ends at the `***`); failing that (an inner opener that
+ * never closes, `**2*3 = 6**`), the first run of exactly `n` that can close.
+ */
+function closerOf(text: string, from: number, c: string, n: number): number {
+  const nested = findClose(text, from, c, n, true);
+  return nested >= 0 ? nested : findClose(text, from, c, n, false);
+}
+
+/**
+ * One left-to-right pass of closerOf. A run can close when it isn't after a
+ * space (for `_`, nor before a word character) and open when it isn't before a
+ * space or the end (for `_`, nor after a word character). With `nested`, a
+ * closing run first closes the inner runs still open; what is left closes ours
+ * when it is exactly `n`, or longer with no text after it (the extra stars
+ * stay text: `*foo**`). Code spans and backslash escapes are skipped.
+ * -1 if there is no closer.
+ */
+function findClose(text: string, from: number, c: string, n: number, nested: boolean): number {
+  const open: number[] = [];
+  let j = from;
+  while (j < text.length) {
+    const ch = text[j];
+    if (ch === '\\') {
+      j += 2;
+      continue;
+    }
+    if (ch === '`') {
+      const ticks = /^`+/.exec(text.slice(j))![0];
+      const end = text.indexOf(ticks, j + ticks.length);
+      j = end > j ? end + ticks.length : j + ticks.length;
+      continue;
+    }
+    if (ch !== c) {
+      j++;
+      continue;
+    }
+    const r = runLength(text, j);
+    const before = text[j - 1];
+    const after = text[j + r] ?? '';
+    const canClose = j > from && !/\s/.test(before) && !(c === '_' && /\w/.test(after));
+    const canOpen = after !== '' && !/\s/.test(after) && !(c === '_' && /\w/.test(before ?? ''));
+    let rem = r;
+    if (canClose) {
+      while (nested && open.length > 0 && rem >= open[open.length - 1]) rem -= open.pop()!;
+      const ours = rem === n || (nested && rem > n && !/[^\s\p{P}]/u.test(after));
+      if (open.length === 0 && ours) return j + r - rem;
+    }
+    if (nested && canOpen && rem > 0) open.push(rem);
+    j += r;
+  }
+  return -1;
 }

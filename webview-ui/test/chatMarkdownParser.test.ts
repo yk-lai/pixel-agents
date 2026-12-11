@@ -60,6 +60,32 @@ describe('chat markdown blocks', () => {
     });
   });
 
+  it('shows a fence indented under a list item as code', () => {
+    const blocks = parseMarkdown('1. Install:\n   ```bash\n   npm i\n   ```\n2. Run');
+    expect(blocks.map((b) => b.t)).toEqual(['list', 'code', 'list']);
+    expect(blocks[1]).toEqual({ t: 'code', text: 'npm i' });
+    expect(parseMarkdown('- a\n\t```\n\tx\n\t```')[1]).toEqual({ t: 'code', text: 'x' });
+    expect(blocks[2]).toMatchObject({ start: 2 });
+  });
+
+  it('closes a fence only on a bare run at least as long', () => {
+    expect(parseMarkdown('````md\n```ts\nx\n```\n````')).toEqual([
+      { t: 'code', text: '```ts\nx\n```' },
+    ]);
+  });
+
+  it('needs a pipe in a table divider and keeps pipes in code cells', () => {
+    expect(parseMarkdown('Status a | b\n---').map((b) => b.t)).toEqual(['p', 'hr']);
+    const [table] = parseMarkdown('| cmd | note |\n|---|---|\n| `a | b` | x |');
+    expect(table).toMatchObject({ t: 'table' });
+    const row = (table as Extract<typeof table, { t: 'table' }>).rows[0];
+    expect(row).toEqual([[{ t: 'code', text: 'a | b' }], [{ t: 'text', text: 'x' }]]);
+  });
+
+  it('reads a line of inline triple backticks as text, not a fence', () => {
+    expect(parseMarkdown('```npm test``` runs it\nafter').map((b) => b.t)).toEqual(['p']);
+  });
+
   it('keeps an unclosed fence as code to the end', () => {
     expect(parseMarkdown('```\nhalf written')).toEqual([{ t: 'code', text: 'half written' }]);
   });
@@ -85,9 +111,85 @@ describe('chat markdown inline', () => {
     expect(parseInline('VOICE_PUBLIC_BASE and a * b')).toEqual([
       { t: 'text', text: 'VOICE_PUBLIC_BASE and a * b' },
     ]);
-    expect(parseInline('[x](javascript:alert(1))')).toEqual([
-      { t: 'text', text: 'x' },
-      { t: 'text', text: ')' },
+    expect(parseInline('[x](javascript:alert(1))')).toEqual([{ t: 'text', text: 'x' }]);
+  });
+
+  it('leaves dunders, globs and a lone run of stars alone', () => {
+    expect(parseInline('edit my__init__file and src/**/*.ts')).toEqual([
+      { t: 'text', text: 'edit my__init__file and src/**/*.ts' },
+    ]);
+  });
+
+  it('nests bold and italic', () => {
+    expect(parseInline('***both***')).toEqual([
+      { t: 'bold', children: [{ t: 'italic', children: [{ t: 'text', text: 'both' }] }] },
+    ]);
+    expect(parseInline('*a **b** c*')).toEqual([
+      {
+        t: 'italic',
+        children: [
+          { t: 'text', text: 'a ' },
+          { t: 'bold', children: [{ t: 'text', text: 'b' }] },
+          { t: 'text', text: ' c' },
+        ],
+      },
+    ]);
+  });
+
+  it('closes two levels with one longer run', () => {
+    expect(parseInline('**see *foo***')).toEqual([
+      {
+        t: 'bold',
+        children: [
+          { t: 'text', text: 'see ' },
+          { t: 'italic', children: [{ t: 'text', text: 'foo' }] },
+        ],
+      },
+    ]);
+    expect(parseInline('*a **b***')).toEqual([
+      {
+        t: 'italic',
+        children: [
+          { t: 'text', text: 'a ' },
+          { t: 'bold', children: [{ t: 'text', text: 'b' }] },
+        ],
+      },
+    ]);
+  });
+
+  it('ends a nested span at its own run, not a later one', () => {
+    expect(parseInline('**a *b*** and **c**')).toEqual([
+      {
+        t: 'bold',
+        children: [
+          { t: 'text', text: 'a ' },
+          { t: 'italic', children: [{ t: 'text', text: 'b' }] },
+        ],
+      },
+      { t: 'text', text: ' and ' },
+      { t: 'bold', children: [{ t: 'text', text: 'c' }] },
+    ]);
+    expect(parseInline('**Note: 2*3 = 6**')).toEqual([
+      { t: 'bold', children: [{ t: 'text', text: 'Note: 2*3 = 6' }] },
+    ]);
+    expect(parseInline('*foo**')).toEqual([
+      { t: 'italic', children: [{ t: 'text', text: 'foo' }] },
+      { t: 'text', text: '*' },
+    ]);
+  });
+
+  it('never closes emphasis on an escaped star', () => {
+    expect(parseInline('*a\\*')).toEqual([{ t: 'text', text: '*a*' }]);
+  });
+
+  it('keeps balanced parentheses in a link URL', () => {
+    expect(parseInline('[wiki](https://en.wikipedia.org/wiki/Foo_(bar)).')).toEqual([
+      {
+        t: 'link',
+        href: 'https://en.wikipedia.org/wiki/Foo_(bar)',
+        children: [{ t: 'text', text: 'wiki' }],
+      },
+      { t: 'text', text: '.' },
     ]);
   });
 
