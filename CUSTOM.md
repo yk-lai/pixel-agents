@@ -177,8 +177,8 @@ Why: Orchestrator stayed at its desk as busy after a `/compact`.
 
 Why: see what an agent is doing or said without finding its window.
 
-- Selecting an agent (its character or its card) opens a read-only panel at
-  the bottom of the office with its chat: your prompts, its replies and one
+- Selecting an agent (its character or its card) opens a read-only panel over
+  the office with its chat: your prompts, its replies and one
   line per tool call (the same one-line summaries as the status label). It
   follows new lines live (polled once a second) unless you scroll up. The x
   hides it until you select another agent. A sub-agent shows its lead's chat.
@@ -187,13 +187,21 @@ Why: see what an agent is doing or said without finding its window.
   the layout editor.
 - Server: `server/src/agentChat.ts` (`ChatWatch`, one per connection, reads
   the transcript's tail and then each new line; `chatEntriesOf` turns a
-  transcript line into entries and skips tool results, sub-agent turns and
-  records Claude Code wrote itself). Protocol: `watchAgentChat` (client) and
+  transcript line into entries and skips tool results, a lead's sub-agent
+  (sidechain) turns and records Claude Code wrote itself; a teammate's own
+  all-sidechain transcript is shown). Protocol: `watchAgentChat` (client) and
   `agentChat` (server). Only tokened pages may watch, since a chat holds
   whatever was typed into it.
-- Page: `webview-ui/src/components/ChatPanel.tsx`, shown from `App.tsx`.
-- Only the standalone office (`npx pixel-agents`) has it; the VS Code panel
-  ignores the message.
+- The panel is centred and 80% of the office's width and height. Drag any
+  edge or corner to resize it (it stays centred); the size is kept per
+  browser, and a double-click on its header puts it back to 80%. Messages
+  are in the system font (`.chat-panel-text` in `index.css`); the header
+  keeps the pixel font.
+- Page: `webview-ui/src/components/ChatPanel.tsx` (size rules in
+  `chatPanelSize.ts`, tests in `webview-ui/test/chatPanelSize.test.ts`),
+  shown from `App.tsx`.
+- Only the standalone office (`npx pixel-agents`) has it: the panel is not
+  shown in VS Code, whose host never answers the message.
 
 ## Files that touch upstream code
 
@@ -208,7 +216,8 @@ When a rebase conflicts, these are the likely places:
   `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
   `server/src/constants.ts`, `server/src/fileWatcher.ts`,
   `server/src/transcriptParser.ts`
-- `webview-ui/src/constants.ts`, `webview-ui/src/hooks/useExtensionMessages.ts`,
+- `webview-ui/src/constants.ts`, `webview-ui/src/index.css`,
+  `webview-ui/src/hooks/useExtensionMessages.ts`,
   `webview-ui/src/office/components/ToolOverlay.tsx`,
   `webview-ui/src/office/engine/characters.ts`,
   `webview-ui/src/office/engine/officeState.ts`,
@@ -226,6 +235,7 @@ Files that are ours alone (no upstream counterpart, so they never conflict):
 `server/__tests__/agentTitlesAndIdle.test.ts`, `server/__tests__/harnessUserRecords.test.ts`,
 `server/__tests__/parkedTranscripts.test.ts`, `server/src/agentChat.ts`,
 `server/__tests__/agentChat.test.ts`, `webview-ui/src/components/ChatPanel.tsx`,
+`webview-ui/src/components/chatPanelSize.ts`, `webview-ui/test/chatPanelSize.test.ts`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.

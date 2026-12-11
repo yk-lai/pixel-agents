@@ -74,7 +74,10 @@ describe('ChatWatch', () => {
     store.set(1, { id: 1, jsonlFile: file } as unknown as AgentState);
     sent = [];
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 
   it('sends the chat, then each new entry, and ignores a half-written line', () => {
     const watch = new ChatWatch(store, (m) => sent.push(m));
@@ -125,6 +128,104 @@ describe('ChatWatch', () => {
     store.set(2, { id: 2 } as unknown as AgentState);
     watch.watch(2);
     expect(sent.at(-1)).toEqual({ type: 'agentChat', id: 2, reset: true, entries: [] });
+    watch.stop();
+  });
+
+  it('answers an id the server does not run with an empty chat', () => {
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(-4);
+    expect(sent).toEqual([{ type: 'agentChat', id: -4, reset: true, entries: [] }]);
+  });
+
+  it('survives a transcript that disappears between polls', () => {
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(1);
+    fs.rmSync(file);
+    expect(() => vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS * 2)).not.toThrow();
+    watch.stop();
+  });
+
+  it('reads back past a huge last record to find the chat', () => {
+    fs.appendFileSync(
+      file,
+      userText([{ type: 'tool_result', tool_use_id: 't', content: 'x'.repeat(2 * 1024 * 1024) }]),
+    );
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(1);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        reset: true,
+        entries: [
+          { kind: 'user', text: 'hello' },
+          { kind: 'assistant', text: 'hi' },
+        ],
+      }),
+    ]);
+    watch.stop();
+  });
+
+  it('retries an unreadable transcript without resetting the chat every tick', () => {
+    const missing = path.join(dir, 'later.jsonl');
+    store.set(5, { id: 5, jsonlFile: missing } as unknown as AgentState);
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(5);
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS * 3);
+    expect(sent).toEqual([{ type: 'agentChat', id: 5, reset: true, entries: [] }]);
+    fs.writeFileSync(missing, userText('first'));
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    expect(sent.at(-1)).toMatchObject({ reset: true, entries: [{ text: 'first' }] });
+    watch.stop();
+  });
+
+  it('picks up a transcript attached after the panel opened', () => {
+    store.set(2, { id: 2 } as unknown as AgentState);
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(2);
+    expect(sent).toEqual([{ type: 'agentChat', id: 2, reset: true, entries: [] }]);
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS * 2);
+    expect(sent).toHaveLength(1);
+    store.set(2, { id: 2, jsonlFile: file } as unknown as AgentState);
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    expect(sent.at(-1)).toMatchObject({
+      id: 2,
+      reset: true,
+      entries: [{ text: 'hello' }, { text: 'hi' }],
+    });
+    watch.stop();
+  });
+
+  it("shows a teammate's own all-sidechain transcript, but not a lead's sub-agents", () => {
+    const mate = path.join(dir, 'agent-x.jsonl');
+    fs.writeFileSync(mate, userText('task', { isSidechain: true }));
+    store.set(3, { id: 3, jsonlFile: mate } as unknown as AgentState);
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(3);
+    expect(sent.at(-1)).toMatchObject({ entries: [{ kind: 'user', text: 'task' }] });
+    fs.appendFileSync(mate, assistant([{ type: 'text', text: 'done' }], { isSidechain: true }));
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    expect(sent.at(-1)).toMatchObject({
+      reset: false,
+      entries: [{ kind: 'assistant', text: 'done' }],
+    });
+
+    watch.watch(1);
+    fs.appendFileSync(file, assistant([{ type: 'text', text: 'sub' }], { isSidechain: true }));
+    fs.appendFileSync(file, assistant([{ type: 'text', text: 'lead' }]));
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    expect(sent.at(-1)).toMatchObject({ reset: false, entries: [{ text: 'lead' }] });
+    watch.stop();
+  });
+
+  it('keeps a character whole when a poll cuts it in two', () => {
+    const watch = new ChatWatch(store, (m) => sent.push(m));
+    watch.watch(1);
+    const bytes = Buffer.from(userText('héllo 你好'));
+    const cut = bytes.indexOf(Buffer.from('你')) + 1;
+    fs.appendFileSync(file, bytes.subarray(0, cut));
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    fs.appendFileSync(file, bytes.subarray(cut));
+    vi.advanceTimersByTime(CHAT_POLL_INTERVAL_MS);
+    expect(sent.at(-1)).toMatchObject({ reset: false, entries: [{ text: 'héllo 你好' }] });
     watch.stop();
   });
 });

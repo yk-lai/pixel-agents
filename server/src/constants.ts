@@ -256,6 +256,9 @@ export const MAX_CARD_ORDER_LENGTH = 1_000;
 export const CHAT_POLL_INTERVAL_MS = 1_000;
 /** How much of the transcript's end is read when the panel opens. */
 export const CHAT_INITIAL_READ_BYTES = 512 * 1024;
+/** How far back that read may grow (×4 at a time) to find the opening entries
+ *  past a few huge records. */
+export const CHAT_INITIAL_MAX_READ_BYTES = 32 * 1024 * 1024;
 /** How many entries the panel opens with, at most. */
 export const CHAT_INITIAL_ENTRIES = 200;
 /** One entry's text is cut here. */

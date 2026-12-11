@@ -694,3 +694,15 @@
   animation-timing-function: step-end;
   animation-iteration-count: infinite;
 }
+
+/* custom: the chat panel's messages read in the system font (the pixel font
+   is too hard to read at length); its header stays in the pixel font. */
+.chat-panel-text,
+.chat-panel-text * {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chat-panel-text .chat-panel-tool {
+  font-size: 12px;
+}

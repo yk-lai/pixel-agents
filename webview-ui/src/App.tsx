@@ -180,7 +180,7 @@ function App() {
     () => getOfficeState().selectedAgentId,
   );
 
-  // custom: the chat panel shows the selected agent's chat (a sub-agent's is
+  // custom (standalone only): the chat panel shows the selected agent's chat (a sub-agent's is
   // its lead's), not for an agent with its own terminal pane, and not after
   // its x until another agent is selected.
   const [chatClosedFor, setChatClosedFor] = useState<number | null>(null);
@@ -189,7 +189,9 @@ function App() {
     focusedAgentId === null ? null : getOfficeState().terminalOwnerOf(focusedAgentId);
   const chatCharacter =
     chatAgentId === null ? undefined : getOfficeState().characters.get(chatAgentId);
+  // Standalone only: the VS Code host never answers watchAgentChat.
   const showChat =
+    isBrowserRuntime &&
     !officeReadOnly &&
     !isMobile &&
     !editor.isEditMode &&

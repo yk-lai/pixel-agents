@@ -889,3 +889,16 @@ export const VERSION_NOTICE_ABOVE_PX = 34;
 
 // custom: the chat panel keeps at most this many entries.
 export const CHAT_PANEL_MAX_ENTRIES = 500;
+/** custom: within this many pixels of the bottom counts as following the chat. */
+export const CHAT_PANEL_FOLLOW_SLOP_PX = 24;
+/** custom: the chat panel's size, as a share of the office's width and height
+ *  (the default, until the user drags its edges; kept per browser). */
+export const CHAT_PANEL_DEFAULT_SHARE = 0.8;
+/** custom: the chat panel never gets smaller than this... */
+export const CHAT_PANEL_MIN_WIDTH_PX = 320;
+export const CHAT_PANEL_MIN_HEIGHT_PX = 160;
+/** ...nor closer than this to the office's edges. */
+export const CHAT_PANEL_EDGE_MARGIN_PX = 8;
+/** custom: the grab area of the chat panel's edges and corners. */
+export const CHAT_PANEL_HANDLE_PX = 8;
+export const CHAT_PANEL_SIZE_KEY = 'pixel-agents.chatPanelSize';
