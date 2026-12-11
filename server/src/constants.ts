@@ -251,3 +251,12 @@ export const NEW_CONVERSATION_TITLE = 'New conversation';
 /** Most agent ids a saved card order keeps. The order is pruned to live agents
  *  on every save, so this only bounds a hand-edited or hostile payload. */
 export const MAX_CARD_ORDER_LENGTH = 1_000;
+
+// custom: the office's read-only chat panel (agentChat.ts)
+export const CHAT_POLL_INTERVAL_MS = 1_000;
+/** How much of the transcript's end is read when the panel opens. */
+export const CHAT_INITIAL_READ_BYTES = 512 * 1024;
+/** How many entries the panel opens with, at most. */
+export const CHAT_INITIAL_ENTRIES = 200;
+/** One entry's text is cut here. */
+export const CHAT_ENTRY_MAX_CHARS = 4_000;

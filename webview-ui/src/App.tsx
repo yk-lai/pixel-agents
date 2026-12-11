@@ -5,6 +5,7 @@ import { CharactersView } from './characters/ui/CharactersView.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
+import { ChatPanel } from './components/ChatPanel.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
 import { DebugView } from './components/DebugView.js';
 import { DirectoryModal } from './components/DirectoryModal.js';
@@ -178,6 +179,24 @@ function App() {
     useCallback((onChange: () => void) => getOfficeState().subscribeSelection(onChange), []),
     () => getOfficeState().selectedAgentId,
   );
+
+  // custom: the chat panel shows the selected agent's chat (a sub-agent's is
+  // its lead's), not for an agent with its own terminal pane, and not after
+  // its x until another agent is selected.
+  const [chatClosedFor, setChatClosedFor] = useState<number | null>(null);
+  useEffect(() => setChatClosedFor(null), [focusedAgentId]);
+  const chatAgentId =
+    focusedAgentId === null ? null : getOfficeState().terminalOwnerOf(focusedAgentId);
+  const chatCharacter =
+    chatAgentId === null ? undefined : getOfficeState().characters.get(chatAgentId);
+  const showChat =
+    !officeReadOnly &&
+    !isMobile &&
+    !editor.isEditMode &&
+    chatAgentId !== null &&
+    chatCharacter !== undefined &&
+    chatAgentId !== chatClosedFor &&
+    !terminalAgentIds.includes(chatAgentId);
 
   // Standalone only: every input here stays false/empty under VS Code. Owns the
   // active tab on both shells; the desktop-only bits (isOpen, width, resize)
@@ -740,6 +759,15 @@ function App() {
             </span>
           </span>
         </Tooltip>
+      )}
+
+      {showChat && chatAgentId !== null && (
+        <ChatPanel
+          agentId={chatAgentId}
+          title={chatCharacter?.title ?? chatCharacter?.directoryName ?? `Agent ${chatAgentId}`}
+          transport={transport}
+          onClose={() => setChatClosedFor(chatAgentId)}
+        />
       )}
 
       {officeReadOnly && (

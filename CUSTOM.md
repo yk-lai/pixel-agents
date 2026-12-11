@@ -173,6 +173,28 @@ Why: Orchestrator stayed at its desk as busy after a `/compact`.
   run the model still gets its turn from the tool and Stop events after it.
 - This is an upstream bug too, so it is a candidate to send upstream.
 
+### 8. Click an agent to read its chat
+
+Why: see what an agent is doing or said without finding its window.
+
+- Selecting an agent (its character or its card) opens a read-only panel at
+  the bottom of the office with its chat: your prompts, its replies and one
+  line per tool call (the same one-line summaries as the status label). It
+  follows new lines live (polled once a second) unless you scroll up. The x
+  hides it until you select another agent. A sub-agent shows its lead's chat.
+- Not shown for an agent launched from the office's own + (its terminal is
+  in the right-hand drawer), on view-only pages, on the phone layout or in
+  the layout editor.
+- Server: `server/src/agentChat.ts` (`ChatWatch`, one per connection, reads
+  the transcript's tail and then each new line; `chatEntriesOf` turns a
+  transcript line into entries and skips tool results, sub-agent turns and
+  records Claude Code wrote itself). Protocol: `watchAgentChat` (client) and
+  `agentChat` (server). Only tokened pages may watch, since a chat holds
+  whatever was typed into it.
+- Page: `webview-ui/src/components/ChatPanel.tsx`, shown from `App.tsx`.
+- Only the standalone office (`npx pixel-agents`) has it; the VS Code panel
+  ignores the message.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
@@ -180,6 +202,7 @@ When a rebase conflicts, these are the likely places:
 - `CLAUDE.md`
 - `core/asyncapi.yaml`, `core/src/messages.ts`, `core/src/provider.ts`
 - `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
+  `server/src/httpServer.ts`,
   `server/src/providers/hook/claude/conversationTitle.ts`,
   `server/src/providers/hook/claude/constants.ts`,
   `server/src/providers/hook/claude/claude.ts`, `server/__tests__/claude.test.ts`,
@@ -201,7 +224,8 @@ When a rebase conflicts, these are the likely places:
 Files that are ours alone (no upstream counterpart, so they never conflict):
 `CUSTOM.md`, `server/src/agentTitlesAndIdle.ts`,
 `server/__tests__/agentTitlesAndIdle.test.ts`, `server/__tests__/harnessUserRecords.test.ts`,
-`server/__tests__/parkedTranscripts.test.ts`,
+`server/__tests__/parkedTranscripts.test.ts`, `server/src/agentChat.ts`,
+`server/__tests__/agentChat.test.ts`, `webview-ui/src/components/ChatPanel.tsx`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.

@@ -2,6 +2,7 @@ import type { StateAdapter } from '../../core/src/adapter.js';
 import { rosterPick } from '../../core/src/paletteUtils.js';
 import type { HookProvider } from '../../core/src/provider.js';
 import { resendAgentActivity } from './agentActivityResend.js';
+import type { ChatWatch } from './agentChat.js';
 import { buildAgentDiagnostics } from './agentDiagnostics.js';
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
@@ -97,6 +98,8 @@ export interface ClientMessageContext {
   /** PTY terminals for standalone-launched agents. Absent in VS Code embedded
    *  mode, where the editor owns terminal lifecycle. */
   ptyManager?: TerminalSessions;
+  /** custom: this connection's chat panel feed (standalone only). */
+  chatWatch?: ChatWatch;
 }
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
@@ -270,6 +273,12 @@ export function handleClientMessage(
       }
       break;
     }
+
+    case 'watchAgentChat':
+      // custom: the chat panel. Privileged only (the gate above): a chat holds
+      // whatever was typed into it.
+      ctx.chatWatch?.watch(typeof msg.id === 'number' ? msg.id : null);
+      break;
 
     case 'despawnIdleAgent':
       // custom: refused (no-op) for a busy or office-launched agent.

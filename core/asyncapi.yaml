@@ -83,6 +83,7 @@ components:
         - $ref: '#/components/schemas/AgentCreated'
         - $ref: '#/components/schemas/AgentClosed'
         - $ref: '#/components/schemas/AgentTitle'
+        - $ref: '#/components/schemas/AgentChat'
         - $ref: '#/components/schemas/AgentSelected'
         - $ref: '#/components/schemas/ExistingAgents'
         # Agent status / tool activity
@@ -145,6 +146,7 @@ components:
         - $ref: '#/components/schemas/FocusAgent'
         - $ref: '#/components/schemas/CloseAgent'
         - $ref: '#/components/schemas/DespawnIdleAgent'
+        - $ref: '#/components/schemas/WatchAgentChat'
         - $ref: '#/components/schemas/SaveAgentSeats'
         - $ref: '#/components/schemas/SaveLayout'
         - $ref: '#/components/schemas/SaveCharacterProfiles'
@@ -244,6 +246,39 @@ components:
         id:
           type: integer
         title:
+          type: string
+
+    AgentChat:
+      description: >-
+        custom: the chat of the agent this client watches (watchAgentChat),
+        read-only: the user's prompts, the agent's replies and one line per
+        tool call. `reset` replaces what the client shows (the first part, or
+        a new transcript after /clear); otherwise the entries are appended.
+        Sent to the watching client only, which must be privileged.
+      type: object
+      additionalProperties: false
+      required: [type, id, entries, reset]
+      properties:
+        type:
+          const: agentChat
+        id:
+          type: integer
+        reset:
+          type: boolean
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentChatEntry'
+
+    AgentChatEntry:
+      type: object
+      additionalProperties: false
+      required: [kind, text]
+      properties:
+        kind:
+          type: string
+          enum: [user, assistant, tool]
+        text:
           type: string
 
     AgentClosed:
@@ -1303,6 +1338,19 @@ components:
       properties:
         type:
           const: despawnIdleAgent
+        id:
+          type: integer
+
+    WatchAgentChat:
+      description: >-
+        custom: start streaming one agent's chat to this client as agentChat
+        messages (the previous watch stops); without an id, stop watching.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: watchAgentChat
         id:
           type: integer
 

@@ -4,6 +4,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Fastify from 'fastify';
 
+import { ChatWatch } from './agentChat.js';
 import { agentCreatedMessage } from './agentMessages.js';
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
@@ -275,6 +276,9 @@ function registerWebSocketRoute(
       safeSend(socket, message);
     };
 
+    // custom: this connection's chat panel feed, stopped with the socket.
+    const chatWatch = new ChatWatch(store, (m) => safeSend(socket, m));
+
     store.on('agentAdded', onAgentAdded);
     store.on('agentRemoved', onAgentRemoved);
     store.on('broadcast', onBroadcast);
@@ -295,6 +299,7 @@ function registerWebSocketRoute(
           packageRoot: options.packageRoot,
           privileged,
           ptyManager: options.ptyManager,
+          chatWatch,
         });
       } catch {
         // Malformed JSON, ignore
@@ -302,6 +307,7 @@ function registerWebSocketRoute(
     });
 
     socket.on('close', () => {
+      chatWatch.stop();
       store.off('agentAdded', onAgentAdded);
       store.off('agentRemoved', onAgentRemoved);
       store.off('broadcast', onBroadcast);

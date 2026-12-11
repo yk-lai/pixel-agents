@@ -12,6 +12,7 @@ export type ServerMessage =
   | AgentCreated
   | AgentClosed
   | AgentTitle
+  | AgentChat
   | AgentSelected
   | ExistingAgents
   | AgentStatus
@@ -62,6 +63,7 @@ export type ClientMessage =
   | FocusAgent
   | CloseAgent
   | DespawnIdleAgent
+  | WatchAgentChat
   | SaveAgentSeats
   | SaveLayout
   | SaveCharacterProfiles
@@ -119,6 +121,20 @@ export interface AgentTitle {
   id: number;
   title: string;
 }
+
+export interface AgentChat {
+  type: 'agentChat';
+  id: number;
+  reset: boolean;
+  entries: AgentChatEntry[];
+}
+
+export interface AgentChatEntry {
+  kind: AnonymousSchema_22;
+  text: string;
+}
+
+export type AnonymousSchema_22 = 'user' | 'assistant' | 'tool';
 
 export interface AgentSelected {
   type: 'agentSelected';
@@ -556,6 +572,11 @@ export interface CloseAgent {
 export interface DespawnIdleAgent {
   type: 'despawnIdleAgent';
   id: number;
+}
+
+export interface WatchAgentChat {
+  type: 'watchAgentChat';
+  id?: number;
 }
 
 export interface SaveAgentSeats {

@@ -886,3 +886,6 @@ export const MUSIC_VERSION_GAP_PX = 6;
 export const VERSION_LABEL_BOTTOM_PX = 10;
 /** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
+
+// custom: the chat panel keeps at most this many entries.
+export const CHAT_PANEL_MAX_ENTRIES = 500;
