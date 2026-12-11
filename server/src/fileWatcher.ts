@@ -1019,6 +1019,35 @@ export function scanAllTeammateFiles(
   }
 }
 
+// custom: transcripts of agents the user sent away (Delete on an idle agent),
+// each with its size then. The scans adopt any transcript written in the last
+// few minutes, so without this a just-idle agent came straight back; it now
+// returns only once its transcript grows (its session acted again).
+const parkedTranscripts = new Map<string, number>();
+
+/** custom: keep this transcript out of the office until it grows. */
+export function parkTranscript(file: string): void {
+  try {
+    parkedTranscripts.set(file, fs.statSync(file).size);
+  } catch {
+    // gone already: nothing to bring back
+  }
+}
+
+/** custom: whether a parked transcript is still unchanged (a grown one is
+ *  released, so the caller adopts it). */
+export function isParkedTranscript(file: string): boolean {
+  const size = parkedTranscripts.get(file);
+  if (size === undefined) return false;
+  try {
+    if (fs.statSync(file).size <= size) return true;
+  } catch {
+    // unreadable: release it, the scans decide as usual
+  }
+  parkedTranscripts.delete(file);
+  return false;
+}
+
 // ── External session support (VS Code extension panel, etc.) ──
 
 /**
@@ -1051,6 +1080,7 @@ export function adoptExternalSessionFromHook(
     // and seeded files at startup are in knownJsonlFiles but may become active later.
     if (dismissalTracker!.isDismissed(transcriptPath)) return;
     if (dismissalTracker!.isPermanentlyDismissed(transcriptPath)) return;
+    if (isParkedTranscript(transcriptPath)) return;
 
     knownJsonlFiles.add(transcriptPath);
     const projectDir = path.dirname(transcriptPath);
@@ -1338,6 +1368,7 @@ export function scanExternalDir(
     // Skip files recently dismissed by the user (closed via X).
     // isDismissed() handles the 3-minute cooldown and auto-expires old entries.
     if (dismissalTracker!.isDismissed(file)) continue;
+    if (isParkedTranscript(file)) continue;
 
     // Check if already tracked by an agent (normalize paths for comparison).
     // This prevents the external scanner from adopting /clear files (already
@@ -1482,6 +1513,7 @@ function scanGlobalProjectDirs(
         }
       }
       if (tracked) continue;
+      if (isParkedTranscript(file)) continue;
       // Activity filter: >3KB AND modified within 10 minutes
       try {
         const stat = fs.statSync(file);

@@ -143,6 +143,11 @@ Why: clear finished agents out of the office without closing their sessions.
   teammate), a teammate itself, or an agent launched from the office's own
   terminal is left alone; the page checks first (`office/despawn.ts`) and the
   server checks again.
+- Its transcript is parked at its size then (`parkTranscript` in
+  `server/src/fileWatcher.ts`): the scans adopt any transcript written in the
+  last 10 minutes, so a just-idle agent used to come straight back. A parked
+  transcript is adopted again only once it grows (tests in
+  `server/__tests__/parkedTranscripts.test.ts`).
 - It comes back (spawn effect) the moment its session acts again. Any adopted
   session the office has seen before now returns in its remembered look and
   asks for its old seat (`conversationLook`, as a resumed conversation does).
@@ -196,6 +201,7 @@ When a rebase conflicts, these are the likely places:
 Files that are ours alone (no upstream counterpart, so they never conflict):
 `CUSTOM.md`, `server/src/agentTitlesAndIdle.ts`,
 `server/__tests__/agentTitlesAndIdle.test.ts`, `server/__tests__/harnessUserRecords.test.ts`,
+`server/__tests__/parkedTranscripts.test.ts`,
 `webview-ui/src/office/despawn.ts`,
 `webview-ui/src/office/sprites/bubble-attention.json`,
 `webview-ui/test/loungeRest.test.ts`, `webview-ui/test/despawn.test.ts`.

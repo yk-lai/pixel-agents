@@ -25,6 +25,7 @@ import {
   adoptExternalSessionFromHook,
   ensureProjectScan,
   isTrackedProjectDir,
+  parkTranscript,
   reassignAgentToFile,
   scanForBackgroundAgentFiles,
   scanForTeammateFiles,
@@ -534,6 +535,7 @@ export class AgentRuntime {
     }
     for (const other of this.store.values()) if (other.leadAgentId === id) return false;
     console.log(`[Pixel Agents] Agent ${id} - despawned by the user until its session acts`);
+    parkTranscript(agent.jsonlFile);
     this.retireExternalAgent(id, 'forget');
     return true;
   }
