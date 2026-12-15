@@ -74,6 +74,11 @@ function ringsAround(home: Tile): (tile: Tile) => number {
   };
 }
 
+/** Whether an Area label names the lounge (LOUNGE_AREA_LABEL, any case). */
+function isLoungeLabel(label: string | null | undefined): boolean {
+  return !!label && label.trim().toLowerCase() === LOUNGE_AREA_LABEL;
+}
+
 export class OfficeState {
   layout: OfficeLayout;
   tileMap: TileTypeVal[][];
@@ -213,7 +218,8 @@ export class OfficeState {
 
     // First pass: try to keep characters at their existing seats
     for (const ch of this.characters.values()) {
-      if (ch.seatId && this.seats.has(ch.seatId)) {
+      // custom: a lounge seat is no desk; the second pass finds a real one.
+      if (ch.seatId && this.seats.has(ch.seatId) && !this.isLoungeSeat(ch.seatId)) {
         const seat = this.seats.get(ch.seatId)!;
         if (!seat.assigned) {
           seat.assigned = true;
@@ -337,12 +343,10 @@ export class OfficeState {
       return cache.lounge;
     }
     const { cols, areaTiles } = this.layout;
-    const isLoungeLabel = (label: string | null | undefined): boolean =>
-      !!label && label.trim().toLowerCase() === LOUNGE_AREA_LABEL;
     const has = (col: number, row: number): boolean =>
       !!areaTiles && isLoungeLabel(areaTiles[row * cols + col]);
     const tiles = this.walkableTiles.filter((t) => has(t.col, t.row));
-    const loungeSeats = [...this.seats.keys()].filter((uid) => isLoungeLabel(this.seatZone(uid)));
+    const loungeSeats = [...this.seats.keys()].filter((uid) => this.isLoungeSeat(uid));
     const lounge: Lounge | undefined =
       tiles.length === 0
         ? undefined
@@ -363,6 +367,18 @@ export class OfficeState {
           };
     this.loungeCache = { layout: this.layout, walkable: this.walkableTiles, lounge };
     return lounge;
+  }
+
+  /** custom: whether seat `uid` stands in the lounge. A lounge seat is for
+   *  resting, never an agent's desk: seat pickers take one only when no other
+   *  seat is free, or an agent would "work" on the sofa. */
+  private isLoungeSeat(uid: string): boolean {
+    return isLoungeLabel(this.seatZone(uid));
+  }
+
+  /** custom: a free seat that can be a desk (not in the lounge). */
+  private isDeskSeatFree(uid: string, forCh?: Character): boolean {
+    return this.isSeatFree(uid, forCh) && !this.isLoungeSeat(uid);
   }
 
   /** custom: whether seat `uid` is free for `forCh` (or for a new agent):
@@ -427,9 +443,10 @@ export class OfficeState {
    * unzoned seats from a layout without `areaTiles`, which is every seat).
    */
   private findFreeSeat(directoryName?: string): string | null {
-    const freeSeats: string[] = [];
-    for (const uid of this.seats.keys()) {
-      if (this.isSeatFree(uid)) freeSeats.push(uid);
+    // custom: lounge seats only when every other seat is taken.
+    let freeSeats = [...this.seats.keys()].filter((uid) => this.isDeskSeatFree(uid));
+    if (freeSeats.length === 0) {
+      freeSeats = [...this.seats.keys()].filter((uid) => this.isSeatFree(uid));
     }
     if (freeSeats.length === 0) return null;
 
@@ -541,12 +558,12 @@ export class OfficeState {
     const anchor = nearAgentId !== undefined ? this.characters.get(nearAgentId) : undefined;
     const anchorAt = anchorTile(anchor, this.seats);
     let seatId: string | null = null;
-    if (preferredSeatId && this.isSeatFree(preferredSeatId)) {
+    if (preferredSeatId && this.isDeskSeatFree(preferredSeatId)) {
       seatId = preferredSeatId;
     }
     if (!seatId && anchorAt) {
       seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
-        this.isSeatFree(uid),
+        this.isDeskSeatFree(uid),
       );
     }
     if (!seatId) {
@@ -706,7 +723,10 @@ export class OfficeState {
     }
     if (seatId !== undefined && seatId !== ch.seatId) {
       const seat = this.seats.get(seatId);
-      if (seat && !seat.assigned) this.reassignSeat(agentId, seatId);
+      // custom: a saved lounge seat isn't taken back over a desk.
+      if (seat && !seat.assigned && !(this.isLoungeSeat(seatId) && ch.seatId)) {
+        this.reassignSeat(agentId, seatId);
+      }
     }
   }
 
@@ -774,7 +794,7 @@ export class OfficeState {
     const anchorAt = anchorTile(lead, this.seats);
     if (!anchorAt) return;
     const target = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
-      this.isSeatFree(uid, teammate),
+      this.isDeskSeatFree(uid, teammate),
     );
     if (!target || target === teammate.seatId) return;
     const targetSeat = this.seats.get(target)!;

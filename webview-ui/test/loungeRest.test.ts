@@ -204,8 +204,7 @@ test('an unreachable lounge: idle agents wander the office and hold no lounge ch
   assert.ok(ch.tileCol < LOUNGE_FROM_COL - 1, 'still on the office side');
   assert.ok(!ch.loungeSeatId, 'holds no lounge chair it cannot reach');
   assert.ok(walking < frames * 0.8, 'pauses between walks instead of walking nonstop');
-  os.addAgent(2, undefined, undefined, 'b', true);
-  assert.equal(os.characters.get(2)!.seatId, 'b', 'the lounge chair is still free for a desk');
+  assert.ok(os.isSeatFree('b'), 'the lounge chair is still free');
 });
 
 test('an agent sent from its lounge chair to its desk lets the chair go', () => {
@@ -219,4 +218,25 @@ test('an agent sent from its lounge chair to its desk lets the chair go', () => 
   assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'at its desk');
   assert.equal(ch.loungeSeatId, null, 'b is no longer held');
   assert.equal(os.isSeatFree('b'), true);
+});
+
+test('a lounge seat is never a desk while another seat is free', () => {
+  const os = new OfficeState(office('Lounge'));
+  // A saved lounge seat (an older pick) is passed over for a desk.
+  os.addAgent(1, undefined, undefined, 'b', true);
+  // Random picks never land in the lounge while desks are free.
+  os.addAgent(2, undefined, undefined, undefined, true);
+  const seats = [1, 2].map((id) => os.characters.get(id)!.seatId);
+  assert.deepEqual(seats.sort(), ['a', 'd']);
+  // Only once every desk is taken does a lounge seat serve.
+  os.addAgent(3, undefined, undefined, undefined, true);
+  assert.ok(['b', 'c'].includes(os.characters.get(3)!.seatId!));
+});
+
+test('a layout reload moves an agent off a lounge seat it held as its desk', () => {
+  const os = new OfficeState(office(null));
+  os.addAgent(1, undefined, undefined, 'b', true);
+  assert.equal(os.characters.get(1)!.seatId, 'b');
+  os.rebuildFromLayout(office('Lounge'));
+  assert.ok(['a', 'd'].includes(os.characters.get(1)!.seatId!));
 });

@@ -69,6 +69,12 @@ Why: idle agents sitting at their desks looked the same as busy ones.
 - Two agents never share a lounge seat, and no seat picker (a new agent, a
   teammate seated by its lead, a resumed conversation's old seat, a
   click-move) gives out a chair another agent rests on (`isSeatFree`).
+- A lounge seat is never an agent's desk while another seat is free
+  (`isLoungeSeat`, `isDeskSeatFree`). A saved lounge seat (picked before the
+  layout grew more desks) is passed over for a desk when the office loads, a
+  layout change moves the agent off it, and a reconnect doesn't move it back.
+  Before this, an agent with a sofa as its "desk" worked on the sofa and
+  looked like it was resting (2026-12-15).
 - If the Lounge can't be reached, idle agents wander the office as before.
 - With no Lounge area, agents rest at their desks as before.
 - With a Lounge, an idle agent restored when the office loads goes there at
