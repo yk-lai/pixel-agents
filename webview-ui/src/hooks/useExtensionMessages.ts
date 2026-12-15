@@ -10,7 +10,7 @@ import { clearAgentContextUsed, setAgentContextUsed } from '../office/contextGau
 import type { ExistingAgentMeta, PendingAgent } from '../office/engine/existingAgents.js';
 import {
   reconcileExistingAgents,
-  restoreAgent,
+  restoreAgents,
   staleAgentIds,
 } from '../office/engine/existingAgents.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -402,7 +402,7 @@ export function useExtensionMessages(
           onLayoutLoaded?.(os.getLayout());
         }
         // Add buffered agents now that layout (and seats) are correct
-        for (const p of pendingAgents) restoreAgent(os, p);
+        restoreAgents(os, pendingAgents);
         pendingAgents = [];
         layoutReadyRef.current = true;
         setLayoutReady(true);

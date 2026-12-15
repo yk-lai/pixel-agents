@@ -68,6 +68,7 @@ function fakeOffice(existing: number[] = []): ExistingAgentsOffice & {
     restAgent: (id) => {
       rested.push(id);
     },
+    isDeskSeat: () => true,
   };
 }
 

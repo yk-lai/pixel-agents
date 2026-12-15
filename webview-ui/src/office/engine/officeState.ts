@@ -217,9 +217,13 @@ export class OfficeState {
     for (const ch of this.characters.values()) ch.loungeSeatId = null;
 
     // First pass: try to keep characters at their existing seats
+    // custom: a lounge seat is no desk; it waits for the second pass, which
+    // gives it back when the desk rule allows it (seatPool).
+    const loungeDesk = new Map<Character, string>();
     for (const ch of this.characters.values()) {
-      // custom: a lounge seat is no desk; the second pass finds a real one.
-      if (ch.seatId && this.seats.has(ch.seatId) && !this.isLoungeSeat(ch.seatId)) {
+      if (ch.seatId && this.seats.has(ch.seatId) && this.isLoungeSeat(ch.seatId)) {
+        loungeDesk.set(ch, ch.seatId);
+      } else if (ch.seatId && this.seats.has(ch.seatId)) {
         const seat = this.seats.get(ch.seatId)!;
         if (!seat.assigned) {
           seat.assigned = true;
@@ -231,6 +235,10 @@ export class OfficeState {
           ch.x = cx;
           ch.y = cy;
           ch.dir = seat.facingDir;
+          // custom: snapped onto its seat, so a walk under way is void.
+          ch.path = [];
+          ch.moveProgress = 0;
+          if (ch.state === CharacterState.WALK) ch.state = CharacterState.IDLE;
           continue;
         }
       }
@@ -238,13 +246,22 @@ export class OfficeState {
     }
 
     // Second pass: assign remaining characters to free seats
-    for (const ch of this.characters.values()) {
+    // custom: agents that held a lounge seat go first, so no seatless agent
+    // takes it from them.
+    const order = [...loungeDesk.keys(), ...this.characters.values()];
+    for (const ch of order) {
       if (ch.seatId || !takesSeat(ch)) continue;
-      const seatId = this.findFreeSeat(ch.directoryName);
+      const before = loungeDesk.get(ch);
+      const seatId =
+        before && this.seatPool(ch).has(before) ? before : this.findFreeSeat(ch.directoryName);
       if (seatId) {
         this.seats.get(seatId)!.assigned = true;
         ch.seatId = seatId;
         const seat = this.seats.get(seatId)!;
+        // custom: snapped to a new seat, so a walk under way is void.
+        ch.path = [];
+        ch.moveProgress = 0;
+        if (ch.state === CharacterState.WALK) ch.state = CharacterState.IDLE;
         ch.tileCol = seat.seatCol;
         ch.tileRow = seat.seatRow;
         ch.x = seat.seatCol * TILE_SIZE + TILE_SIZE / 2;
@@ -376,9 +393,29 @@ export class OfficeState {
     return isLoungeLabel(this.seatZone(uid));
   }
 
+  /** custom: whether seat `uid` exists and can be a desk (not in the lounge). */
+  isDeskSeat(uid: string): boolean {
+    return this.seats.has(uid) && !this.isLoungeSeat(uid);
+  }
+
   /** custom: a free seat that can be a desk (not in the lounge). */
   private isDeskSeatFree(uid: string, forCh?: Character): boolean {
     return this.isSeatFree(uid, forCh) && !this.isLoungeSeat(uid);
+  }
+
+  /** custom: whether Directory `dir` is mapped to the lounge Area. */
+  private mappedToLounge(dir: string | undefined): boolean {
+    return !!dir && (this.areaMappings[dir] ?? []).some(isLoungeLabel);
+  }
+
+  /** custom: THE desk rule every seat picker follows. The free seats `forCh`
+   *  (or a new agent of Directory `dir`) may take as its desk: the free
+   *  non-lounge seats, plus the free lounge seats when none of those is
+   *  free or when its Directory is mapped to the lounge. */
+  private seatPool(forCh?: Character, dir = forCh?.directoryName): Set<string> {
+    const free = [...this.seats.keys()].filter((uid) => this.isSeatFree(uid, forCh));
+    const desks = free.filter((uid) => !this.isLoungeSeat(uid));
+    return new Set(desks.length === 0 || this.mappedToLounge(dir) ? free : desks);
   }
 
   /** custom: whether seat `uid` is free for `forCh` (or for a new agent):
@@ -437,20 +474,20 @@ export class OfficeState {
    *   Stage 2: Prefer free seats whose tile has NO area label (unzoned).
    *   Stage 3: Any free seat.
    *
+   * custom: every stage picks only from `seatPool` (the desk rule): lounge
+   * seats only while no other seat is free, or for a Directory mapped there.
+   *
    * Each stage routes through `pickFromSeats` for the PC-bias rule. Returns
    * null only when every seat is already occupied. Passing `undefined`
    * preserves pre-Areas single-stage behavior (skips Stage 1; Stage 2 picks
    * unzoned seats from a layout without `areaTiles`, which is every seat).
    */
   private findFreeSeat(directoryName?: string): string | null {
-    // custom: lounge seats only when every other seat is taken.
-    let freeSeats = [...this.seats.keys()].filter((uid) => this.isDeskSeatFree(uid));
-    if (freeSeats.length === 0) {
-      freeSeats = [...this.seats.keys()].filter((uid) => this.isSeatFree(uid));
-    }
-    if (freeSeats.length === 0) return null;
-
     const areaLabels = directoryName ? this.areaMappings[directoryName] : undefined;
+
+    // custom: only seats the desk rule allows (seatPool).
+    const freeSeats = [...this.seatPool(undefined, directoryName)];
+    if (freeSeats.length === 0) return null;
 
     // Stage 1 — in-area seats for the Directory's mapped Area labels.
     if (areaLabels && areaLabels.length > 0) {
@@ -558,13 +595,12 @@ export class OfficeState {
     const anchor = nearAgentId !== undefined ? this.characters.get(nearAgentId) : undefined;
     const anchorAt = anchorTile(anchor, this.seats);
     let seatId: string | null = null;
-    if (preferredSeatId && this.isDeskSeatFree(preferredSeatId)) {
+    const pool = this.seatPool(undefined, directoryName);
+    if (preferredSeatId && pool.has(preferredSeatId)) {
       seatId = preferredSeatId;
     }
     if (!seatId && anchorAt) {
-      seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
-        this.isDeskSeatFree(uid),
-      );
+      seatId = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) => pool.has(uid));
     }
     if (!seatId) {
       seatId = this.findFreeSeat(directoryName);
@@ -723,8 +759,12 @@ export class OfficeState {
     }
     if (seatId !== undefined && seatId !== ch.seatId) {
       const seat = this.seats.get(seatId);
-      // custom: a saved lounge seat isn't taken back over a desk.
-      if (seat && !seat.assigned && !(this.isLoungeSeat(seatId) && ch.seatId)) {
+      // custom: the desk rule (seatPool), and never a desk traded for a
+      // lounge seat (a stale save) unless its Directory is mapped there.
+      const desk = !!ch.seatId && !this.isLoungeSeat(ch.seatId);
+      const tradesDesk =
+        desk && this.isLoungeSeat(seatId) && !this.mappedToLounge(ch.directoryName);
+      if (seat && !tradesDesk && this.seatPool(ch).has(seatId)) {
         this.reassignSeat(agentId, seatId);
       }
     }
@@ -793,6 +833,8 @@ export class OfficeState {
     if (!teammate || !lead) return;
     const anchorAt = anchorTile(lead, this.seats);
     if (!anchorAt) return;
+    // custom: never onto a lounge seat, even with no desk free: moving there
+    // only to be closer would leave its desk for a sofa.
     const target = closestFreeSeat(this.seats, anchorAt.col, anchorAt.row, (uid) =>
       this.isDeskSeatFree(uid, teammate),
     );

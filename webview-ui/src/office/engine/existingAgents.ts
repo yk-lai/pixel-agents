@@ -44,6 +44,8 @@ export interface ExistingAgentsOffice {
   restAgent: (id: number) => void;
   /** Give an agent the office already shows the server's look and seat. */
   syncAgent: (id: number, palette?: number, repeat?: number, seatId?: string) => void;
+  /** custom: whether a seat can be an agent's desk (it exists, not in the lounge). */
+  isDeskSeat: (uid: string) => boolean;
 }
 
 /**
@@ -55,6 +57,15 @@ export function restoreAgent(os: ExistingAgentsOffice, p: PendingAgent): void {
   os.addAgent(p.id, p.palette, p.repeat, p.seatId, true, p.directoryName);
   if (p.isHeadless) os.setHeadless(p.id, true);
   os.restAgent(p.id);
+}
+
+/** custom: restore agents whose saved seat is a desk first, so an agent
+ *  saved on a lounge seat (passed over for a desk) can't take another's
+ *  saved desk and push that one onto a sofa. */
+export function restoreAgents(os: ExistingAgentsOffice, agents: PendingAgent[]): void {
+  const savedDesk = (p: PendingAgent): boolean => !!p.seatId && os.isDeskSeat(p.seatId);
+  for (const p of agents.filter(savedDesk)) restoreAgent(os, p);
+  for (const p of agents.filter((p) => !savedDesk(p))) restoreAgent(os, p);
 }
 
 /**
@@ -74,7 +85,7 @@ export function reconcileExistingAgents(
   pending: PendingAgent[],
   headlessAgents: Record<number, boolean> = {},
 ): boolean {
-  let addedDirectly = false;
+  const toRestore: PendingAgent[] = [];
   for (const id of incoming) {
     const m = meta[id];
     const p: PendingAgent = {
@@ -87,8 +98,7 @@ export function reconcileExistingAgents(
     };
     if (layoutReady) {
       if (!os.characters.has(p.id)) {
-        restoreAgent(os, p);
-        addedDirectly = true;
+        toRestore.push(p);
       } else {
         // Already shown (a reconnect): the snapshot is the truth. Keeping the
         // office's own look and seat and saving them back reshuffled the
@@ -99,7 +109,8 @@ export function reconcileExistingAgents(
       pending.push(p);
     }
   }
-  return addedDirectly;
+  restoreAgents(os, toRestore);
+  return toRestore.length > 0;
 }
 
 /**

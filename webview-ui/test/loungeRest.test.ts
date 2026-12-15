@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { beforeAll, test } from 'vitest';
 
 import { AREA_DEFAULT_COLORS } from '../src/constants.js';
+import { restoreAgents } from '../src/office/engine/existingAgents.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import type { LoadedAssetData } from '../src/office/layout/furnitureCatalog.js';
 import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
@@ -239,4 +240,91 @@ test('a layout reload moves an agent off a lounge seat it held as its desk', () 
   assert.equal(os.characters.get(1)!.seatId, 'b');
   os.rebuildFromLayout(office('Lounge'));
   assert.ok(['a', 'd'].includes(os.characters.get(1)!.seatId!));
+});
+
+test('with every desk taken, a saved lounge seat and a layout reload keep their sofa', () => {
+  const os = new OfficeState(office('Lounge'));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.addAgent(2, undefined, undefined, 'd', true);
+  // Only sofas are free: the saved one is honoured, not a random one.
+  os.addAgent(3, undefined, undefined, 'c', true);
+  assert.equal(os.characters.get(3)!.seatId, 'c');
+  for (let i = 0; i < 10; i++) {
+    os.rebuildFromLayout(office('Lounge'));
+    assert.equal(os.characters.get(3)!.seatId, 'c', 'not shuffled to another sofa');
+  }
+});
+
+test('a snapshot never trades a desk for a lounge seat, but seats a seatless agent there when the office is full', () => {
+  const os = new OfficeState(office('Lounge'));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.syncAgent(1, undefined, undefined, 'b');
+  assert.equal(os.characters.get(1)!.seatId, 'a', 'stays at its desk while d is free');
+  os.addAgent(2, undefined, undefined, 'd', true);
+  os.syncAgent(1, undefined, undefined, 'b');
+  assert.equal(os.characters.get(1)!.seatId, 'a', 'still keeps its desk with the office full');
+  // Three agents, two desks: a seatless one takes the server's sofa.
+  os.addAgent(3, undefined, undefined, 'c', true);
+  os.seats.get('c')!.assigned = false;
+  os.characters.get(3)!.seatId = null;
+  os.syncAgent(3, undefined, undefined, 'b');
+  assert.equal(os.characters.get(3)!.seatId, 'b');
+});
+
+test('a Directory mapped to the lounge still gets a lounge seat', () => {
+  const os = new OfficeState(office('Lounge'));
+  os.setAreaMappings({ chill: ['Lounge'] });
+  os.addAgent(1, undefined, undefined, undefined, true, 'chill');
+  assert.ok(['b', 'c'].includes(os.characters.get(1)!.seatId!));
+});
+
+test('a reload that moves a walking agent off its sofa cancels the walk', () => {
+  const os = new OfficeState(office(null));
+  os.addAgent(1, undefined, undefined, 'b', true);
+  const ch = os.characters.get(1)!;
+  ch.state = CharacterState.WALK;
+  ch.path = [{ col: 5, row: 5 }];
+  os.rebuildFromLayout(office('Lounge'));
+  assert.ok(['a', 'd'].includes(ch.seatId!));
+  assert.deepEqual(ch.path, []);
+  assert.notEqual(ch.state, CharacterState.WALK);
+});
+
+test('a Directory mapped to the lounge keeps its sofa through reloads', () => {
+  const os = new OfficeState(office('Lounge'));
+  os.setAreaMappings({ chill: ['Lounge'] });
+  os.addAgent(1, undefined, undefined, 'c', true, 'chill');
+  assert.equal(os.characters.get(1)!.seatId, 'c', 'the saved sofa is honoured');
+  for (let i = 0; i < 10; i++) {
+    os.rebuildFromLayout(office('Lounge'));
+    assert.equal(os.characters.get(1)!.seatId, 'c', 'not shuffled to another sofa');
+  }
+});
+
+test('a reload gives a sofa back to the agent that held it before any seatless agent', () => {
+  // One sofa, two desks, four agents: one is left without a seat.
+  const os = new OfficeState(office('Lounge', ['b']));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.addAgent(2, undefined, undefined, 'd', true);
+  os.addAgent(3, undefined, undefined, undefined, true);
+  os.addAgent(4, undefined, undefined, undefined, true);
+  // Make the later agent (4) the sofa's holder and the earlier one (3) seatless.
+  os.characters.get(3)!.seatId = null;
+  os.characters.get(4)!.seatId = 'b';
+  os.rebuildFromLayout(office('Lounge', ['b']));
+  assert.equal(os.characters.get(4)!.seatId, 'b');
+  assert.equal(os.characters.get(3)!.seatId, null);
+});
+
+test('page-load restore gives saved desks first, so a sofa saver never bumps a desk holder', () => {
+  const os = new OfficeState(office('Lounge'));
+  // Snapshot order puts the sofa saver first.
+  restoreAgents(os, [
+    { id: 1, seatId: 'b' },
+    { id: 2, seatId: 'a' },
+    { id: 3, seatId: 'd' },
+  ]);
+  assert.equal(os.characters.get(2)!.seatId, 'a');
+  assert.equal(os.characters.get(3)!.seatId, 'd');
+  assert.equal(os.characters.get(1)!.seatId, 'b', 'every desk taken: it keeps its sofa');
 });

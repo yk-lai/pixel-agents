@@ -69,12 +69,24 @@ Why: idle agents sitting at their desks looked the same as busy ones.
 - Two agents never share a lounge seat, and no seat picker (a new agent, a
   teammate seated by its lead, a resumed conversation's old seat, a
   click-move) gives out a chair another agent rests on (`isSeatFree`).
-- A lounge seat is never an agent's desk while another seat is free
-  (`isLoungeSeat`, `isDeskSeatFree`). A saved lounge seat (picked before the
-  layout grew more desks) is passed over for a desk when the office loads, a
-  layout change moves the agent off it, and a reconnect doesn't move it back.
-  Before this, an agent with a sofa as its "desk" worked on the sofa and
-  looked like it was resting (2026-12-15).
+- A lounge seat is never an agent's desk while another seat is free. One
+  rule, `seatPool` in `officeState.ts`, gives every seat picker the seats an
+  agent may take: free desks, plus free lounge seats only when no desk is
+  free or when the agent's Directory is mapped to the Lounge Area. (Two
+  pickers stay desk-only or free-form: a teammate moved next to its lead
+  only ever moves to a desk, and a click-move goes where you click.) Before
+  this, an agent with a sofa as its "desk" worked on the sofa and looked like
+  it was resting (2026-12-15).
+  - A saved lounge seat (picked before the layout grew more desks) is passed
+    over for a desk when the office loads, and a layout change moves the
+    agent off it. With every desk taken, the agent keeps its own sofa.
+    On page load, agents whose saved seat is a desk are seated first
+    (`restoreAgents`), so a sofa saver never takes someone else's desk.
+  - A reconnect never trades an agent's desk for a lounge seat the server
+    saved (a stale pick), so two open offices can briefly disagree.
+  - Limits: clicking an agent onto a sofa works, but the next reload moves
+    it back to a desk. An agent seated on a sofa because the office was full
+    stays there when a desk frees up, until the next reload.
 - If the Lounge can't be reached, idle agents wander the office as before.
 - With no Lounge area, agents rest at their desks as before.
 - With a Lounge, an idle agent restored when the office loads goes there at
