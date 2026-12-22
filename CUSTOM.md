@@ -84,9 +84,15 @@ Why: idle agents sitting at their desks looked the same as busy ones.
     (`restoreAgents`), so a sofa saver never takes someone else's desk.
   - A reconnect never trades an agent's desk for a lounge seat the server
     saved (a stale pick), so two open offices can briefly disagree.
-  - Limits: clicking an agent onto a sofa works, but the next reload moves
-    it back to a desk. An agent seated on a sofa because the office was full
-    stays there when a desk frees up, until the next reload.
+  - Limits: clicking an agent onto a sofa works, but it moves back to a desk
+    when it next works or the office reloads.
+- With more agents than desks, the extra ones get a sofa as their desk. When
+  one of them works, it takes a free desk, else swaps seats with an agent at
+  rest (`moveSofaWorkersToDesks`, checked every frame). The agent at rest gets
+  a desk back the same way when it works. So an agent works on a sofa only
+  while every desk holder is working. An agent mapped to the Lounge Area
+  keeps its sofa. (2026-12-22: 13 agents, 12 desks, and one worked on a sofa
+  while most desk holders rested.)
 - If the Lounge can't be reached, idle agents wander the office as before.
 - With no Lounge area, agents rest at their desks as before.
 - With a Lounge, an idle agent restored when the office loads goes there at
@@ -105,7 +111,7 @@ Tests: `webview-ui/test/loungeRest.test.ts`. Note added to `CLAUDE.md`.
 The Lounge area itself is painted in the layout editor and saved in
 `~/.pixel-agents/layout.json`, which is not in this repo. That layout also
 has both rooms extended 9 rows down: the office gets a second set of desks
-(12 desk seats in all, so no agent is seated on a Lounge sofa), the coffee
+(12 desk seats in all), the coffee
 room a second sofa group (the black-and-white kitchen strip moved to its
 foot), and the doorway between them sits mid-wall.
 

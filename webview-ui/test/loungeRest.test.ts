@@ -328,3 +328,101 @@ test('page-load restore gives saved desks first, so a sofa saver never bumps a d
   assert.equal(os.characters.get(3)!.seatId, 'd');
   assert.equal(os.characters.get(1)!.seatId, 'b', 'every desk taken: it keeps its sofa');
 });
+
+/** Two desks (a, d) held by agents 1 and 2, and agent 3 with sofa `c` as its desk. */
+function fullOffice(): OfficeState {
+  const os = new OfficeState(office('Lounge'));
+  os.addAgent(1, undefined, undefined, 'a', true);
+  os.addAgent(2, undefined, undefined, 'd', true);
+  os.addAgent(3, undefined, undefined, 'c', true);
+  assert.equal(os.characters.get(3)!.seatId, 'c');
+  return os;
+}
+
+/** Every agent has its own seat, and exactly those seats are marked taken. */
+function assertSeatsConsistent(os: OfficeState): void {
+  const agents = [...os.characters.values()].filter((c) => !c.isSubagent);
+  const held = agents.map((c) => c.seatId!).sort();
+  assert.equal(new Set(held).size, held.length, 'no shared seat');
+  const assigned = [...os.seats].filter(([, seat]) => seat.assigned).map(([uid]) => uid);
+  assert.deepEqual(assigned.sort(), held);
+}
+
+test('work on a sofa in a full office swaps it for a resting agent’s desk', () => {
+  const os = fullOffice();
+  for (const id of [1, 2, 3]) os.restAgent(id);
+  run(os, 10);
+  os.setAgentActive(3, true);
+  run(os, 10);
+  const worker = os.characters.get(3)!;
+  assert.equal(worker.seatId, 'a');
+  assert.deepEqual([worker.tileCol, worker.tileRow], [1, 1], 'working at the desk');
+  assert.equal(worker.state, CharacterState.TYPE);
+  assert.equal(os.characters.get(1)!.seatId, 'c', 'the resting agent takes the sofa over');
+  assert.ok(os.characters.get(1)!.tileCol >= LOUNGE_FROM_COL, 'and stays in the lounge');
+  assertSeatsConsistent(os);
+
+  // The displaced agent gets a desk the same way when its own work comes.
+  os.setAgentActive(1, true);
+  run(os, 10);
+  assert.equal(os.characters.get(1)!.seatId, 'd');
+  assertSeatsConsistent(os);
+});
+
+test('with every desk holder working, a sofa worker stays until one of them stops', () => {
+  const os = fullOffice();
+  run(os, 5);
+  assert.equal(os.characters.get(3)!.seatId, 'c');
+  // A lead whose helper still works counts as working: its desk is not taken.
+  os.addSubagent(2, 'toolu_bg');
+  os.setAgentActive(2, false);
+  run(os, 5);
+  assert.equal(os.characters.get(2)!.seatId, 'd');
+  assert.equal(os.characters.get(3)!.seatId, 'c');
+
+  os.setAgentActive(1, false);
+  run(os, 10);
+  const worker = os.characters.get(3)!;
+  assert.equal(worker.seatId, 'a');
+  assert.deepEqual([worker.tileCol, worker.tileRow], [1, 1]);
+  assert.ok(os.characters.get(1)!.tileCol >= LOUNGE_FROM_COL, 'left the desk it gave up');
+  assertSeatsConsistent(os);
+});
+
+test('a sofa worker takes a desk that frees up before anyone’s', () => {
+  const os = fullOffice();
+  os.restAgent(1);
+  os.removeAgent(2);
+  run(os, 10);
+  assert.equal(os.characters.get(3)!.seatId, 'd');
+  assert.equal(os.characters.get(1)!.seatId, 'a', 'the resting agent keeps its desk');
+});
+
+test('an idle sofa agent takes no desk, and one mapped to the lounge works on its sofa', () => {
+  const idle = fullOffice();
+  for (const id of [1, 2, 3]) idle.restAgent(id);
+  run(idle, 10);
+  assert.equal(idle.characters.get(3)!.seatId, 'c');
+
+  const mapped = new OfficeState(office('Lounge'));
+  mapped.setAreaMappings({ chill: ['Lounge'] });
+  mapped.addAgent(1, undefined, undefined, 'c', true, 'chill');
+  run(mapped, 10);
+  assert.equal(mapped.characters.get(1)!.seatId, 'c');
+});
+
+test('a reconnect with the seats saved before a swap does not undo it', () => {
+  const os = fullOffice();
+  os.restAgent(1);
+  os.restAgent(2);
+  run(os, 10);
+  assert.equal(os.characters.get(3)!.seatId, 'a');
+  os.syncAgent(1, undefined, undefined, 'a');
+  os.syncAgent(2, undefined, undefined, 'd');
+  os.syncAgent(3, undefined, undefined, 'c');
+  assert.deepEqual(
+    [1, 2, 3].map((id) => os.characters.get(id)!.seatId),
+    ['c', 'd', 'a'],
+  );
+  assertSeatsConsistent(os);
+});

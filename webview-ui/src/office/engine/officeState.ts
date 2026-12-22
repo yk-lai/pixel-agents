@@ -851,6 +851,45 @@ export class OfficeState {
     }
   }
 
+  /** custom: an agent working with a lounge seat as its desk (the office was
+   *  full) moves to a free desk, else swaps seats with an agent at rest. */
+  private moveSofaWorkersToDesks(): void {
+    const isWorking = (ch: Character): boolean => ch.isActive || ch.helpersWorking === true;
+    const agents = [...this.characters.values()].filter((ch) => !ch.isSubagent && !ch.matrixEffect);
+    for (const worker of agents) {
+      const sofa = worker.seatId;
+      if (!sofa || !isWorking(worker) || !this.isLoungeSeat(sofa)) continue;
+      if (this.mappedToLounge(worker.directoryName)) continue;
+      const free = this.findFreeSeat(worker.directoryName);
+      if (free && this.isDeskSeat(free)) {
+        this.reassignSeat(worker.id, free);
+        continue;
+      }
+      const resting = agents.find(
+        (ch) => ch.seatId && !isWorking(ch) && this.isDeskSeat(ch.seatId),
+      );
+      if (resting) this.swapSeats(worker, resting);
+    }
+  }
+
+  /** custom: `worker` walks to `resting`'s desk; `resting` gets the seat
+   *  `worker` had, and stands up if it was at (or walking to) that desk. */
+  private swapSeats(worker: Character, resting: Character): void {
+    const desk = this.seats.get(resting.seatId!)!;
+    const sofaUid = worker.seatId!;
+    const end = resting.path.at(-1) ?? { col: resting.tileCol, row: resting.tileRow };
+    if (end.col === desk.seatCol && end.row === desk.seatRow) {
+      resting.path = [];
+      resting.moveProgress = 0;
+      resting.state = CharacterState.IDLE;
+      resting.wanderTimer = 0;
+    }
+    desk.assigned = false;
+    this.reassignSeat(worker.id, desk.uid);
+    this.seats.get(sofaUid)!.assigned = true;
+    resting.seatId = sofaUid;
+  }
+
   /** Send an agent back to their currently assigned seat */
   sendToSeat(agentId: number): void {
     const ch = this.characters.get(agentId);
@@ -1348,6 +1387,7 @@ export class OfficeState {
     for (const ch of this.characters.values()) {
       if (!ch.isSubagent) ch.helpersWorking = leadsWithHelpers.has(ch.id);
     }
+    this.moveSofaWorkersToDesks();
 
     const toDelete: number[] = [];
     for (const ch of this.characters.values()) {
