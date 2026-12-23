@@ -7,7 +7,7 @@
  * speculation.
  */
 
-import type { UsageWindow } from './messages.js';
+import type { BackgroundCommand, UsageWindow } from './messages.js';
 import type { TeamProvider } from './teamProvider.js';
 
 // ── Normalized Events (all provider types produce these) ──────
@@ -217,6 +217,9 @@ export interface HookProvider {
   /** custom: whether a session transcript is one the office never shows (for
    *  Claude, a desktop /btw side chat). Undefined = every session is shown. */
   isHiddenSession?(transcriptPath: string): boolean;
+  /** custom: the commands a session left running in the background, oldest
+   *  first. Undefined = this CLI has none, or doesn't say. */
+  backgroundCommands?(transcriptPath: string): BackgroundCommand[];
 
   /** Optional account-usage reporting (the office's usage bars). */
   readonly usageBridge?: UsageBridge;

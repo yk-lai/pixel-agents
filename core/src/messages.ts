@@ -12,6 +12,7 @@ export type ServerMessage =
   | AgentCreated
   | AgentClosed
   | AgentTitle
+  | AgentBackground
   | AgentChat
   | AgentSelected
   | ExistingAgents
@@ -122,6 +123,17 @@ export interface AgentTitle {
   title: string;
 }
 
+export interface AgentBackground {
+  type: 'agentBackground';
+  id: number;
+  commands: BackgroundCommand[];
+}
+
+export interface BackgroundCommand {
+  label: string;
+  startedAt: number;
+}
+
 export interface AgentChat {
   type: 'agentChat';
   id: number;
@@ -130,12 +142,12 @@ export interface AgentChat {
 }
 
 export interface AgentChatEntry {
-  kind: AnonymousSchema_22;
+  kind: AnonymousSchema_27;
   text: string;
   at?: string;
 }
 
-export type AnonymousSchema_22 = 'user' | 'assistant' | 'tool';
+export type AnonymousSchema_27 = 'user' | 'assistant' | 'tool';
 
 export interface AgentSelected {
   type: 'agentSelected';

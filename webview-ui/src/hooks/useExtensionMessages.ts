@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { Directory, HooksConsentRequest } from '../../../core/src/messages.js';
+import type {
+  BackgroundCommand,
+  Directory,
+  HooksConsentRequest,
+} from '../../../core/src/messages.js';
 import { handleCastMessage } from '../characters/castMessages.js';
 import { castStore } from '../characters/castStore.js';
 import { startOfficeSync } from '../characters/officeSprites.js';
@@ -476,6 +480,9 @@ export function useExtensionMessages(
         // Re-sent every tick (a character created after one gets the next); empty = none.
         const ch = os.characters.get(msg.id as number);
         if (ch) ch.title = (msg.title as string) || undefined;
+      } else if (msg.type === 'agentBackground') {
+        const ch = os.characters.get(msg.id as number);
+        if (ch) ch.backgroundCommands = msg.commands as BackgroundCommand[];
       } else if (msg.type === 'existingAgents') {
         const incoming = msg.agents as number[];
         if (resyncPending) {

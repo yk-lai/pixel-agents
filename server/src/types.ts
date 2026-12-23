@@ -1,5 +1,6 @@
 import type * as vscode from 'vscode';
 
+import type { BackgroundCommand } from '../../core/src/messages.js';
 import type { BackgroundSpawns } from './backgroundSpawns.js';
 
 export interface AgentState {
@@ -21,6 +22,8 @@ export interface AgentState {
   /** Live background spawns (they stay alive past their tool_result, until
    *  the completion queue-operation), see BackgroundSpawns. */
   backgroundSpawns: BackgroundSpawns;
+  /** custom: the commands it left running, as last broadcast (agentBackground.ts). */
+  backgroundCommands?: BackgroundCommand[];
   isWaiting: boolean;
   /** The office was last told this agent is active (agentStatus 'active', not
    *  yet 'waiting'), so a connecting client is told too: a turn between two

@@ -38,6 +38,8 @@ export const EXTERNAL_IDLE_HIDE_MS =
     : 24 * 60 * 60 * 1000; // 24 hours
 /** How often agent titles are re-read and the idle check runs. */
 export const AGENT_TITLE_CHECK_INTERVAL_MS = 30_000;
+/** custom: how often agents' background commands are re-read. */
+export const BACKGROUND_COMMANDS_CHECK_INTERVAL_MS = 5_000;
 /** Cooldown after user closes an agent via X. Must be > EXTERNAL_ACTIVE_THRESHOLD_MS
  *  so the file's mtime becomes stale before the dismissal expires. */
 export const DISMISSED_COOLDOWN_MS = 180_000; // 3 minutes

@@ -41,7 +41,13 @@ import type {
 import { CharacterState, Direction, PetState, TILE_SIZE } from '../types.js';
 import { tickBlink } from './blink.js';
 import type { Lounge } from './characters.js';
-import { createCharacter, restInChair, updateCharacter, updateHelper } from './characters.js';
+import {
+  belongsAtDesk,
+  createCharacter,
+  restInChair,
+  updateCharacter,
+  updateHelper,
+} from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
 import { createPet, updatePet } from './petEntity.js';
 import { anchorTile, closestFreeSeat } from './seatPlacement.js';
@@ -854,11 +860,10 @@ export class OfficeState {
   /** custom: an agent working with a lounge seat as its desk (the office was
    *  full) moves to a free desk, else swaps seats with an agent at rest. */
   private moveSofaWorkersToDesks(): void {
-    const isWorking = (ch: Character): boolean => ch.isActive || ch.helpersWorking === true;
     const agents = [...this.characters.values()].filter((ch) => !ch.isSubagent && !ch.matrixEffect);
     for (const worker of agents) {
       const sofa = worker.seatId;
-      if (!sofa || !isWorking(worker) || !this.isLoungeSeat(sofa)) continue;
+      if (!sofa || !belongsAtDesk(worker) || !this.isLoungeSeat(sofa)) continue;
       if (this.mappedToLounge(worker.directoryName)) continue;
       const free = this.findFreeSeat(worker.directoryName);
       if (free && this.isDeskSeat(free)) {
@@ -866,7 +871,7 @@ export class OfficeState {
         continue;
       }
       const resting = agents.find(
-        (ch) => ch.seatId && !isWorking(ch) && this.isDeskSeat(ch.seatId),
+        (ch) => ch.seatId && !belongsAtDesk(ch) && this.isDeskSeat(ch.seatId),
       );
       if (resting) this.swapSeats(worker, resting);
     }

@@ -1,3 +1,5 @@
+import type { BackgroundCommand } from '../../../core/src/messages.js';
+
 export {
   DEFAULT_COLS,
   DEFAULT_ROWS,
@@ -242,6 +244,8 @@ export interface Character extends Blinker {
   directoryName?: string;
   /** The conversation's title (`agentTitle`); labels the agent in place of directoryName. */
   title?: string;
+  /** custom: the commands it left running in the background (`agentBackground`). */
+  backgroundCommands?: BackgroundCommand[];
   /** Headless agent: adopted from outside the office, so there is no terminal to
    *  focus. Rendered translucent. Teammates and sub-agents are never headless —
    *  clicking them reaches their lead's / parent's terminal. */

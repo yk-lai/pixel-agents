@@ -240,13 +240,44 @@ Why: see what an agent is doing or said without finding its window.
 - Only the standalone office (`npx pixel-agents`) has it: the panel is not
   shown in VS Code, whose host never answers the message.
 
+### 9. A gear shows background commands still running
+
+Why: an agent that started a long command in the background and ended its
+turn looked fully idle (2026-12-23).
+
+- The agent's name tag shows a gear while a command it started in the
+  background (a background Bash, or a Monitor) is running, with a count when
+  there is more than one. Hover or select the agent to see each command's
+  description and how long ago it started. An idle agent with a gear sits at
+  its desk, not typing, and goes to the Lounge when its last command ends
+  (`belongsAtDesk` in `characters.ts`); in a full office it gets a desk as a
+  working agent does.
+- Background sub-agents are not counted: they already show as helpers.
+- The list comes from the transcript, re-read every 5 s (new lines only). A
+  command ends at its completion notice, a TaskStop, or a Monitor's time
+  limit. Often none of these comes (the session was closed or restarted), so
+  a command counts only while its session's Claude process is alive and was
+  started before the command (`~/.claude/sessions/<pid>.json`).
+- Limits: a command left running across a /clear is not shown, nor is one a
+  sub-agent or teammate started. An agent can still be deleted, or hidden
+  after 24 idle hours, while its command runs.
+
+Main code: `server/src/providers/hook/claude/backgroundCommands.ts` (the
+provider's optional `HookProvider.backgroundCommands`) and
+`server/src/agentBackground.ts`; `server/src/agentActivityResend.ts` replays
+the list on connect. Message: `agentBackground`. Tag and hover
+lines: `webview-ui/src/office/components/ToolOverlay.tsx`. Tests:
+`server/__tests__/backgroundCommands.test.ts`,
+`webview-ui/test/loungeRest.test.ts`.
+
 ## Files that touch upstream code
 
 When a rebase conflicts, these are the likely places:
 
 - `CLAUDE.md`
 - `core/asyncapi.yaml`, `core/src/messages.ts`, `core/src/provider.ts`
-- `server/src/agentRuntime.ts`, `server/src/clientMessageHandler.ts`,
+- `server/src/agentRuntime.ts`, `server/src/agentActivityResend.ts`,
+  `server/src/clientMessageHandler.ts`,
   `server/src/httpServer.ts`,
   `server/src/providers/hook/claude/conversationTitle.ts`,
   `server/src/providers/hook/claude/constants.ts`,

@@ -158,6 +158,13 @@ function idlePause(ch: Character, lounge: Lounge | undefined): number {
   return randomRange(WANDER_PAUSE_MIN_SEC, WANDER_PAUSE_MAX_SEC);
 }
 
+/** custom: whether an agent's place is its desk, not the lounge: it is working,
+ *  or idle with a helper or a background command still running. An idle one is
+ *  drawn seated, not typing (isActive false). */
+export function belongsAtDesk(ch: Character): boolean {
+  return ch.isActive || ch.helpersWorking === true || (ch.backgroundCommands?.length ?? 0) > 0;
+}
+
 export function updateCharacter(
   ch: Character,
   dt: number,
@@ -167,10 +174,10 @@ export function updateCharacter(
   blockedTiles: Set<string>,
   lounge?: Lounge,
 ): void {
-  // custom: a lead whose helper (background sub-agent) is still working counts
-  // as busy here: it stays at (or goes back to) its desk rather than resting in
-  // the lounge. The renderer still draws it seated, not typing (isActive false).
-  const busy = ch.isActive || ch.helpersWorking === true;
+  const busy = belongsAtDesk(ch);
+  // custom: whatever kept it at its desk ending counts as a turn just ended
+  // (the sentinel setAgentActive sets), wherever it has got to by then.
+  if (busy) ch.seatTimer = -1;
   ch.frameTimer += dt;
 
   switch (ch.state) {
@@ -210,7 +217,7 @@ export function updateCharacter(
     case CharacterState.IDLE: {
       // No idle animation — static pose
       ch.frame = 0;
-      if (ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
+      if (!busy && ch.seatTimer < 0) ch.seatTimer = 0; // clear turn-end sentinel
       // If became active, pathfind to seat
       if (busy) {
         ch.loungeSeatId = null;

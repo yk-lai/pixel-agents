@@ -83,6 +83,7 @@ components:
         - $ref: '#/components/schemas/AgentCreated'
         - $ref: '#/components/schemas/AgentClosed'
         - $ref: '#/components/schemas/AgentTitle'
+        - $ref: '#/components/schemas/AgentBackground'
         - $ref: '#/components/schemas/AgentChat'
         - $ref: '#/components/schemas/AgentSelected'
         - $ref: '#/components/schemas/ExistingAgents'
@@ -247,6 +248,36 @@ components:
           type: integer
         title:
           type: string
+
+    AgentBackground:
+      description: >-
+        custom: the commands an agent left running in the background, oldest
+        first; empty when it has none. Sent once for each agent, on every
+        change and on connect.
+      type: object
+      additionalProperties: false
+      required: [type, id, commands]
+      properties:
+        type:
+          const: agentBackground
+        id:
+          type: integer
+        commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/BackgroundCommand'
+
+    BackgroundCommand:
+      type: object
+      additionalProperties: false
+      required: [label, startedAt]
+      properties:
+        label:
+          type: string
+          description: What the command does, in the agent's words, else the command itself.
+        startedAt:
+          type: integer
+          description: When it started (epoch ms).
 
     AgentChat:
       description: >-

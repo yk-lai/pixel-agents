@@ -426,3 +426,48 @@ test('a reconnect with the seats saved before a swap does not undo it', () => {
   );
   assertSeatsConsistent(os);
 });
+
+const COMMAND = { label: 'Run the bench', startedAt: 0 };
+
+test('an idle agent with a background command sits at its desk until it ends', () => {
+  const os = seatedAgent(office('Lounge'));
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  run(os, 10);
+  assert.ok(ch.loungeSeatId, 'resting in the lounge');
+
+  ch.backgroundCommands = [COMMAND];
+  run(os, 10);
+  assert.equal(ch.loungeSeatId, null);
+  assert.deepEqual([ch.tileCol, ch.tileRow], [1, 1], 'at its desk');
+  assert.equal(ch.state, CharacterState.TYPE, 'seated');
+  assert.equal(ch.isActive, false, 'still idle');
+
+  ch.backgroundCommands = [];
+  run(os, 15);
+  assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'back in the lounge');
+});
+
+test('in a full office a background command gets and keeps a desk like work does', () => {
+  const os = fullOffice();
+  for (const id of [1, 2, 3]) os.restAgent(id);
+  os.characters.get(1)!.backgroundCommands = [COMMAND];
+  os.characters.get(3)!.backgroundCommands = [COMMAND];
+  run(os, 10);
+  assert.equal(os.characters.get(1)!.seatId, 'a', 'keeps its desk');
+  assert.equal(os.characters.get(3)!.seatId, 'd', 'takes the resting agent’s desk');
+  assertSeatsConsistent(os);
+});
+
+test('a background command that ends on the way to the desk sends the agent back at once', () => {
+  const os = seatedAgent(office('Lounge'));
+  const ch = os.characters.get(1)!;
+  os.setAgentActive(1, false);
+  run(os, 10);
+  ch.backgroundCommands = [COMMAND];
+  run(os, 0.5);
+  assert.equal(ch.state, CharacterState.WALK, 'on its way');
+  ch.backgroundCommands = [];
+  run(os, 20);
+  assert.ok(ch.tileCol >= LOUNGE_FROM_COL, 'back in the lounge');
+});

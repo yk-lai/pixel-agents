@@ -8,6 +8,7 @@ import {
   BASH_COMMAND_DISPLAY_MAX_LENGTH,
   TASK_DESCRIPTION_DISPLAY_MAX_LENGTH,
 } from '../../../constants.js';
+import { backgroundCommands } from './backgroundCommands.js';
 import {
   areHooksInstalled as installerAreHooksInstalled,
   installHooks as installerInstallHooks,
@@ -353,6 +354,7 @@ export const claudeProvider: HookProvider = {
   isInheritedSessionEnv: isInheritedClaudeSessionEnv,
   conversationTitle,
   isHiddenSession: isSideChatTranscript,
+  backgroundCommands: (transcriptPath) => backgroundCommands(transcriptPath),
 
   team: claudeTeamProvider,
   usageBridge: claudeUsageBridge,

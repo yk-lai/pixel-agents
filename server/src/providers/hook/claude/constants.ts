@@ -102,3 +102,8 @@ export const CONVERSATION_TITLE_SCAN_BYTES = 256 * 1024;
 export const CONVERSATION_TITLE_MAX_CHARS = 120;
 /** custom: the `custom-title` the Claude desktop app gives a /btw side chat ("btw: <question>"). */
 export const SIDE_CHAT_CUSTOM_TITLE = /^btw:\s/i;
+
+/** custom: a background command's label longer than this is cut, with an ellipsis. */
+export const BACKGROUND_COMMAND_LABEL_MAX_CHARS = 60;
+/** custom: how much of a transcript is read at a time looking for background commands. */
+export const TRANSCRIPT_READ_CHUNK_BYTES = 4 * 1024 * 1024;

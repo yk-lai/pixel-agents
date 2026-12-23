@@ -245,6 +245,8 @@ export const TOOL_OVERLAY_GAP_PX = -2;
 /** custom: the always-on name tag over each agent's head */
 export const NAME_TAG_HEIGHT_PX = 18;
 export const NAME_TAG_GAP_PX = 2;
+/** custom: CSS px per pixel of the name tag's gear (background commands running) */
+export const NAME_TAG_GEAR_SCALE = 1;
 /** custom: the status the Claude provider gives an AskUserQuestion call (formatToolStatus) */
 export const ASKING_USER_STATUS = 'Waiting for your answer';
 

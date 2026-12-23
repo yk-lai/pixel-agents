@@ -12,6 +12,7 @@ import {
   CONTEXT_GAUGE_HEIGHT_PX,
   CONTEXT_GAUGE_WIDTH_PX,
   NAME_TAG_GAP_PX,
+  NAME_TAG_GEAR_SCALE,
   NAME_TAG_HEIGHT_PX,
   OVERLAY_BUBBLE_Z_INDEX,
   OVERLAY_LABEL_SELECTED_Z_INDEX,
@@ -21,6 +22,7 @@ import {
   TOOL_OVERLAY_GAP_PX,
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
+import { timeAgo } from '../../conversations/timeAgo.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
 import { ContextBar } from '../ContextBar.js';
 import { contextLeft } from '../contextGauge.js';
@@ -217,6 +219,7 @@ export function ToolOverlay({
         // custom: every agent (not sub-agents) always wears a small name tag
         // over its head; the hover/selected status panel stacks above it.
         const name = isSub ? undefined : (ch.title ?? ch.directoryName);
+        const background = ch.backgroundCommands ?? [];
         const nameNode = name ? (
           <div
             className="absolute -translate-x-1/2 -translate-y-full pointer-events-none flex items-center px-4 pixel-panel whitespace-nowrap max-w-[180px]"
@@ -236,6 +239,16 @@ export function ToolOverlay({
             >
               {name}
             </span>
+            {background.length > 0 && (
+              <span
+                className="flex items-center gap-2 ml-4 shrink-0 leading-none"
+                style={{ fontSize: '13px' }}
+                data-testid="agent-background"
+              >
+                <PixelIcon name="settings" scale={NAME_TAG_GEAR_SCALE} />
+                {background.length > 1 && background.length}
+              </span>
+            )}
           </div>
         ) : null;
         const labelBottom = name ? headTop - NAME_TAG_HEIGHT_PX - NAME_TAG_GAP_PX : headTop;
@@ -386,6 +399,17 @@ export function ToolOverlay({
                   >
                     {activityText}
                   </span>
+                  {background.map((command) => (
+                    <span
+                      key={`${command.startedAt} ${command.label}`}
+                      className="flex items-center gap-4 leading-none"
+                      style={{ fontSize: '14px' }}
+                    >
+                      <PixelIcon name="settings" scale={NAME_TAG_GEAR_SCALE} className="shrink-0" />
+                      <span className="overflow-hidden text-ellipsis">{command.label}</span>
+                      <span className="shrink-0">{timeAgo(command.startedAt, Date.now())}</span>
+                    </span>
+                  ))}
                 </div>
                 {isSelected && !isSub && onCloseAgent && (
                   <Button

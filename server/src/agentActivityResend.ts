@@ -10,6 +10,8 @@ import { hasPromotedBackgroundAgent } from './teamUtils.js';
  * 3. Background tools with runInBackground + isTeammateSpawn flags, skipping promoted spawns
  * 4. Waiting or active status
  * 5. Context usage
+ * 6. custom: background commands (an empty list too: it clears what a
+ *    reconnecting client still shows)
  */
 export function resendAgentActivity(
   send: (message: Record<string, unknown>) => void,
@@ -89,6 +91,11 @@ export function resendAgentActivity(
         contextTokens: agent.contextTokens,
         maxContextTokens: agent.maxContextTokens,
       });
+    }
+
+    // 6. Background commands
+    if (agent.backgroundCommands) {
+      send({ type: 'agentBackground', id, commands: agent.backgroundCommands });
     }
   }
 }

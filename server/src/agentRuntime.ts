@@ -13,13 +13,18 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import type { HookProvider } from '../../core/src/provider.js';
+import { checkBackgroundCommands } from './agentBackground.js';
 import { isPersistedSpawnChild, restoredAgentInit } from './agentPersistence.js';
 import { createAgentState } from './agentState.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import type { RetireFate } from './agentTitlesAndIdle.js';
 import { checkTitlesAndIdle, retireHiddenAndIdle } from './agentTitlesAndIdle.js';
 import { pausedSpawnFate } from './backgroundSpawns.js';
-import { AGENT_TITLE_CHECK_INTERVAL_MS, PAUSED_SPAWN_CHECK_INTERVAL_MS } from './constants.js';
+import {
+  AGENT_TITLE_CHECK_INTERVAL_MS,
+  BACKGROUND_COMMANDS_CHECK_INTERVAL_MS,
+  PAUSED_SPAWN_CHECK_INTERVAL_MS,
+} from './constants.js';
 import { DismissalTracker } from './dismissalTracker.js';
 import {
   adoptExternalSessionFromHook,
@@ -82,6 +87,7 @@ export class AgentRuntime {
   private staleCheckTimer: ReturnType<typeof setInterval> | null = null;
   private pausedSpawnTimer: ReturnType<typeof setInterval> | null = null;
   private titleIdleTimer: ReturnType<typeof setInterval> | null = null;
+  private backgroundTimer: ReturnType<typeof setInterval> | null = null;
 
   // Configuration refs (mutable, shared with scanners)
   readonly watchAllSessions = { current: false };
@@ -492,6 +498,10 @@ export class AgentRuntime {
       () => checkTitlesAndIdle(this.store, (id, fate) => this.retireExternalAgent(id, fate)),
       AGENT_TITLE_CHECK_INTERVAL_MS,
     );
+    this.backgroundTimer = setInterval(
+      () => checkBackgroundCommands(this.store),
+      BACKGROUND_COMMANDS_CHECK_INTERVAL_MS,
+    );
   }
 
   /**
@@ -678,6 +688,10 @@ export class AgentRuntime {
     if (this.titleIdleTimer) {
       clearInterval(this.titleIdleTimer);
       this.titleIdleTimer = null;
+    }
+    if (this.backgroundTimer) {
+      clearInterval(this.backgroundTimer);
+      this.backgroundTimer = null;
     }
 
     for (const id of this.store.keys()) this.stopWatching(id);
